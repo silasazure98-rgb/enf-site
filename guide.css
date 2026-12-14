@@ -1,0 +1,9 @@
+#lab{height:calc(2 * var(--vh))}#chapterNotes{display:block}body.reading header{background:#081626;backdrop-filter:none;transition:none}
+:root{--serif:var(--sans);--gold:#e4bc7d;--blue:#89bce9}#intro,.stage{background:#071424}.sky{opacity:.58}.shade{opacity:.7}
+.copy h2,.copy[data-stop="overview"] h2,.labCopy h2,#research{font-weight:600;letter-spacing:.012em;font-size:clamp(1.68rem,2.65vw,3rem)}
+#journey canvas,#labCanvas{filter:saturate(.76)}.copy:before{opacity:.65}.copy .folio,.labCopy .folio{letter-spacing:.06em}
+.identity{font-family:var(--sans)}.sideindex,.edgeinfo{display:none}#wordmark h1{font-size:clamp(3rem,6.8vw,6rem)}
+footer{gap:16px;flex-wrap:wrap}#chapterList a,#chapterList button{font-size:.9rem}
+@media(max-width:800px){#navGuide{display:none}#chapterList a,#chapterList button{font-size:.85rem;padding:10px}.copy h2,.copy[data-stop="overview"] h2,.labCopy h2{font-size:1.55rem}#lab .labNav{font-size:.77rem}}
+@media(max-height:580px) and (orientation:landscape){#bands{display:grid;grid-template-columns:repeat(3,1fr)}#bands button{width:100%}.copy h2,.copy[data-stop="overview"] h2,.labCopy h2{font-size:1.26rem}}
+body.paused *{transition:none!important;animation:none!important}
