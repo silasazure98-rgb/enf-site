@@ -5,7 +5,7 @@ window.ENFJourney=function(wake){
  const clamp=(x,a=0,b=1)=>max(a,min(x,b)),mix=(a,b,t)=>a+(b-a)*t;
  const ease=(a,b,p)=>{let v=clamp((p-a)/(b-a));return v*v*(3-2*v)};
  const ice='#d9f1ff',blue='#71c7ff',amber='#ffcc76',dim='#89aecf',night='#061831';
- const copies=[...stage.querySelectorAll('.copy')],ids=['experiment',...copies.map(el=>el.dataset.stop),'userGuide'];
+ const copies=[...stage.querySelectorAll('.copy')],ids=['desk',...copies.map(el=>el.dataset.stop),'userGuide'];
  const menu=$('chapterList'),chapter=$('chapters');
  const state={t:0,s:1,p:1,w:0,h:0,x:0,y:0,dx:0,dy:0,paused:false,compact:false,band:-1,method:0,longitude:0,latitude:0,spin:0,tip:0,spread:false,flux:true,probe:null,hour:0,manual:false,coilAngle:0,data:window.ENF_DATA[0],drag:null};
  const labels=['開場','專題簡介','電網頻率','台灣電網','室內收音','人聲干擾','諧波拆解','重建軌跡','拾音線圈','時間隧道','最佳比對','使用指南'];
@@ -65,7 +65,7 @@ window.ENFJourney=function(wake){
   link.href='#'+ids[n];label.textContent=labels[n];link.setAttribute('aria-label',labels[n]);link.append(label);
   $('stops').append(link);stops.push(link);copy.hidden=true;
  });
- $('sample').addEventListener('change',e=>{state.data=window.ENF_DATA[+e.target.value];selectBand(state.band);passage(state.hour);wake()});
+
  passage(0);selectBand(-1);
  function switchTo(n){
   if(n===current)return;

@@ -108,7 +108,7 @@ function clear(){
  if(audioURL)URL.revokeObjectURL(audioURL);audioURL=null;
  for(const id of ['record','report'])show(id,false);
  for(const id of ['start','tips'])show(id);
- $('sections').replaceChildren();$('overlay').replaceChildren();$('metrics').replaceChildren();
+ $('sections').replaceChildren();window.setAnalysis(null);$('metrics').replaceChildren();
  for(const id of ['filename','answer','why','caution','cut','basis','warning'])text(id,'');
  $('wav').value='';$('npz').value=''
 }
@@ -130,9 +130,9 @@ function browser(owner,payload,update){
   else{const s=document.createElement('script');s.src='reference.js';s.onload=run;s.onerror=()=>reject(new Error('無法載入內建紀錄，請確認網站的檔案完整。'));document.head.append(s)}
  })
 }
-async function python(owner,{file,demo,custom},update){
+async function python(owner,{file,custom},update){
  const options=['harmonics','alpha','lambda','peaks'].map(k=>Number($(k).value));
- const response=await fetch('analyze',{method:'POST',signal:owner.signal,headers:{'X-Key':key,'X-Options':JSON.stringify(options),'X-Demo':demo?'1':'0','X-Ref':String(custom?.size||0)},body:new Blob([custom,file].filter(Boolean))});
+ const response=await fetch('analyze',{method:'POST',signal:owner.signal,headers:{'X-Key':key,'X-Options':JSON.stringify(options),'X-Ref':String(custom?.size||0)},body:new Blob([custom,file].filter(Boolean))});
  if(!response.ok)throw new Error(remote?'伺服器忙碌或資料尚未就緒，請稍後重試。':'連線失效，請重新整理頁面。');
  const stream=response.body.getReader(),dec=new TextDecoder();let pending='';
  while(true){
@@ -159,7 +159,7 @@ async function run(file=null,inspect=null){
  if(native&&!inspect)for(const el of document.querySelectorAll('.params input'))if(!el.value||!el.checkValidity()){$('advanced').open=true;el.required=true;el.reportValidity();return}
  clear();const owner=job=new AbortController();startTime=performance.now();
  show('start',false);show('busy');show('record',!inspect);$('clear').hidden=true;
- text('filename',file?.name||'合成範例 · 8 分鐘');
+ text('filename',file?.name||'');
  if(file){audioURL=URL.createObjectURL(file);$('player').src=audioURL;show('player')}
  const update=state=>{if(job===owner)stage(state,inspect)};
  update({stage:0});clock(startTime);
@@ -167,7 +167,7 @@ async function run(file=null,inspect=null){
  elapsed();timer=setInterval(elapsed,500);$('desk').scrollIntoView();
  let anchor;
  function remember(){
-  if($('results').getBoundingClientRect().top<innerHeight*.32)anchor=$('results').getBoundingClientRect().top
+  if($('intro').getBoundingClientRect().top<innerHeight*.32)anchor=$('intro').getBoundingClientRect().top
  }
  try{
   let selected=inspect||custom;
@@ -181,7 +181,7 @@ async function run(file=null,inspect=null){
     selected=await res.blob();
    }
   }
-  const r=await (native&&!inspect?python:browser)(owner,{file,demo:!file&&!inspect,custom:selected,inspect:!!inspect},update);
+  const r=await (native&&!inspect?python:browser)(owner,{file,custom:selected,inspect:!!inspect},update);
   if(job!==owner)return;
   remember();halt();
   if(inspect){custom=inspect;clear();ref(r);return}
@@ -191,7 +191,7 @@ async function run(file=null,inspect=null){
   if(owner.signal.aborted&&job!==owner&&!result)return;
   remember();clear();text('warning',e instanceof TypeError?'無法完成分析。請檢查本機程式是否仍在執行。':e.message)
  }finally{
-  if(anchor!==undefined)window.scrollBy({top:$('results').getBoundingClientRect().top-anchor,behavior:'instant'})
+  if(anchor!==undefined)window.scrollBy({top:$('intro').getBoundingClientRect().top-anchor,behavior:'instant'})
  }
 }
 const node=(parent,name,str)=>{const el=document.createElement(name);if(str!==undefined)el.textContent=str;parent.append(el);return el};
@@ -204,39 +204,20 @@ function table(d,heads,rows){
  heads.forEach(t=>node(head,'th',t));const body=node(tab,'tbody');
  for(const row of rows){let tr=node(body,'tr');for(const val of row)node(tr,'td',val)}
 }
-function plot(r){
- const rows=r.overlay,box=$('overlay');box.replaceChildren();
- const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
- svg.setAttribute('viewBox','0 0 940 280');svg.setAttribute('role','img');svg.setAttribute('aria-label','同一時段線圈紀錄與錄音的頻率變化，單位為毫赫茲');
- box.append(svg);
- const draw=(tag,attrs,s)=>{const el=document.createElementNS(svg.namespaceURI,tag);for(const k in attrs)el.setAttribute(k,attrs[k]);if(s)el.textContent=s;svg.append(el)};
- const max=Math.max(10,Math.ceil(Math.max(...rows.flatMap(row=>[Math.abs(row[1]),Math.abs(row[2])]))/10)*10);
- const X=s=>56+838*s/r.duration,Y=v=>139-100*v/max;
- for(let j=-2;j<=2;j++){const y=Y(j*max/2);draw('path',{d:'M56 '+y+'H894',stroke:'#2e465f'});draw('text',{x:45,y:y+5,'text-anchor':'end'},String(j*max/2))}
- for(let i=0;i<=5;i++){const x=X(i*r.duration/5);draw('path',{stroke:'#273d51',d:'M'+x+' 39V239'});draw('text',{x,y:263,'text-anchor':'middle'},stamp(i*r.duration/5))}
- draw('text',{x:8,y:20},'mHz');
- for(let i of [1,2]){
-  const color=i===1?'#8bc8ff':'#f0be79',x=i===1?675:808;
-  draw('path',{d:'M'+x+' 15h24',stroke:color,'stroke-width':3});
-  draw('text',{x:x+31,y:20},i===1?'線圈紀錄':'錄音');
-  draw('polyline',{points:rows.map(row=>X(row[0]).toFixed(1)+','+Y(row[i]).toFixed(1)).join(' '),fill:'none',stroke:color,'stroke-linejoin':'round','stroke-width':i===1?4.5:1.8})
- }
-}
 function report(r){
  show('clear');show('report');
  const passed=r.rows.filter(a=>a.usable).length,tracks=r.tracks||[];
- text('mode',(r.demo?'合成範例 · ':'')+(r.engine||'瀏覽器版'));
+ text('mode',(r.engine||'瀏覽器版'));
  text('badge',r.ok?'找到相符時段':'無法確認錄音時間');$('badge').className=r.ok?'good':'bad';
  text('answer',r.ok?'推估起點　'+r.time:'沒有足夠依據回報時間');
  if(linked&&!custom)sync();
  const rejected=Number.isFinite(r.level)&&r.level>2&&r.agree>=2?'四次比對中有 '+r.agree+' 次指向相近的時間，但平均頻率至少相差 '+fmt(r.level)+' mHz，超過 2 mHz 的上限。':r.reason;
  text('why',r.ok?(r.agree===4&&r.tracks.every(q=>q.time===r.time)?'四次比對都指向同一秒。':'四次比對中有 '+r.agree+' 次指向相近的時間。')+'請再核對原始錄音和線圈站時鐘。':rejected||'請確認線圈紀錄涵蓋錄音時段。');
- text('caution',[r.demo?'測試音訊來自參考紀錄，已知起點為 '+r.known+'。':r.duration<480?'錄音不足八分鐘，短片段較容易誤配。':'',r.clips>=.001?'錄音有破音，請留意訊號失真。':''].join(' ').trim());
+ text('caution',[r.duration<480?'錄音不足八分鐘，短片段較容易誤配。':'',r.clips>=.001?'錄音有破音，請留意訊號失真。':''].join(' ').trim());
  for(const [k,v] of [['錄音長度',stamp(r.duration)],['可用諧波',passed+' / '+r.rows.length],['一致的比對結果',tracks.length?r.agree+' / 4':'—'],['最小平均頻率差',Number.isFinite(r.level)?fmt(r.level,3)+' mHz':'—']]){
   let div=node($('metrics'),'div');node(div,'span',k);node(div,'b',v)
  }
- text('basis',r.ok?'藍線是線圈紀錄，橙線是這段錄音。兩條線各自扣除了平均頻率，方便比較起伏。':tracks.length?'即使起伏相似，還要確認平均頻率差不超過 2 mHz，並且能和其他候選時段區分。下方列出各方法找到的候選時間。':'請先查看諧波檢查，再確認選用的參考時段和錄音日期。');
- show('overlay',r.ok&&!!r.overlay);if(r.ok&&r.overlay)plot(r);
+ text('basis','選擇圖表查看本次錄音的分析數據。');window.setAnalysis(r);
  text('cut',r.splice?'頻率變化最明顯的位置在 '+stamp(r.splice.sec)+'。前後相差 '+fmt(r.splice.raw)+' mHz。自然起伏也可能造成落差，單靠這個位置無法判定剪接。':'這次沒有足夠的有效資料可判讀剪接。');
  if(linked)text('caution',[$('caution').textContent,'本次比對採用 '+r.origin+' 至 '+r.end+' 的紀錄。'].filter(Boolean).join(' '));
  const files=details('錄音與參考紀錄','處理時間 '+r.elapsed+' 秒。參考時段沿用線圈站的時間。');
@@ -261,7 +242,7 @@ $('csv').onclick=()=>download(result.csv,'ENF-track.csv','text/csv');
 $('print').onclick=()=>window.print();
 $('clear').onclick=$('restart').onclick=$('cancel').onclick=()=>{clear();$('desk').scrollIntoView();$('drop').focus({preventScroll:true})};
 $('change').onclick=()=>$('npz').click();$('reset').onclick=()=>{custom=null;ref(mainRef)};
-$('demo').onclick=()=>run();$('drop').onclick=()=>$('wav').click();
+$('drop').onclick=()=>$('wav').click();
 $('wav').onchange=e=>{if(e.target.files[0])run(e.target.files[0])};
 $('npz').onchange=e=>{if(e.target.files[0])run(null,e.target.files[0])};
 for(const event of ['dragover','drop'])window.addEventListener(event,e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault()});

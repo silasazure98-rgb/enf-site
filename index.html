@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="zh-Hant-TW" data-cloud="" data-key="" data-snapshot=""><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>弦外之音｜錄音時間鑑識</title><meta name="description" content="從錄音中的電網頻率推估錄音時間，檢查可能的剪接位置。選擇 WAV 或使用合成範例。">
+<title>弦外之音｜錄音時間鑑識</title><meta name="description" content="從錄音中的電網頻率推估錄音時間，檢查可能的剪接位置。請選擇 WAV 錄音。">
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="journey.css">
-<link rel="stylesheet" href="lab.css">
+
 <link rel="stylesheet" href="guide.css">
 <link rel="stylesheet" href="desk.css"><link rel="stylesheet" href="layout.css"></head>
 <body>
@@ -24,7 +24,7 @@
   <a class="identity" href="#home" aria-label="回到首頁"><svg aria-hidden="true" viewBox="0 0 64 40"><use href="#mark"/></svg><span>弦外之音</span></a>
 <nav id="menu" aria-label="主要章節">
 <a id="navIntro" href="#home">首頁</a><a id="navUpload" href="#desk">錄音鑑識</a>
-<a id="navResearch" href="#results">實測結果</a><a id="navTech" href="#overview">技術原理</a>
+<a id="navTech" href="#overview">技術原理</a>
 <a id="navGuide" href="#userGuide">使用指南</a><a id="navAbout" href="#project">關於我們</a></nav>
 <button id="toggle" aria-expanded="false" aria-controls="menu">選單 ☰</button>  <div class="utility">
     <button class="icon" id="motion" aria-label="暫停動畫" title="暫停動畫"><svg aria-hidden="true"><use href="#pause"/></svg></button>
@@ -60,7 +60,7 @@
       </div><span id="dial" aria-hidden="true"></span></section><div class="utilityDesk" id="desk"><div class="shell"><div class="heading"><div><h2 class="deskTitle">錄音時間鑑識</h2><p>把錄音裡的電網訊號和線圈紀錄比對，推估錄音開始的時間。</p></div><span id="engine"><i></i>瀏覽器版</span><canvas id="trace" aria-hidden="true"></canvas></div>
 <div class="grid" id="start">
 <section class="panel pick">
-<div class="top"><h2>選擇錄音</h2><button id="demo" class="link"><svg><use href="#tryPlay"/></svg>試跑合成範例</button></div>
+<div class="top"><h2>選擇錄音</h2></div>
 <input type="file" id="wav" accept=".wav,audio/wav" hidden>
 <div id="cloudNotice" hidden><p>本次錄音會傳送至分析伺服器。分析完成、取消或逾時後清除暫存檔。請確認有權分享這段錄音。</p><label><input id="agreeUpload" type="checkbox"> 我同意將這份錄音上傳分析</label></div><button id="drop"><svg class="upload"><use href="#up"/></svg><strong>將 WAV 拖到這裡</strong><span class="sub">未壓縮 WAV，單檔上限 200 MiB</span><span class="primary">選擇音檔</span></button>
 <div id="privacy"><svg><use href="#lock"/></svg><span id="privacyText">音檔只在這個瀏覽器內分析，不會上傳。</span></div>
@@ -82,33 +82,7 @@
 <section class="panel busy" hidden id="busy" aria-live="polite"><canvas id="clock" aria-hidden="true"></canvas><div><h2 id="task">讀取錄音</h2><p id="status"></p><progress id="progress"></progress><p class="sub" id="elapsed" aria-live="off"></p><button id="cancel" class="outline">取消分析</button></div></section>
 <section id="report" hidden>
 <div class="panel conclusion"><div class="top"><span id="badge"></span><span class="sub" id="mode"></span></div><h2 id="answer" tabindex="-1"></h2><p id="why"></p><p id="caution"></p><div id="metrics"></div></div>
-<div class="panel evidence"><h2>判斷依據</h2><p id="basis"></p><figure id="overlay" hidden></figure><div class="cut"><b>剪接線索</b><p id="cut"></p></div></div>
-<div id="sections" class="panel"></div>
-<div class="actions"><button id="json" class="primary">下載結果 JSON</button><button id="csv" class="outline">下載軌跡 CSV</button><button id="print" class="outline">列印報告</button><button id="restart" class="link">分析另一段錄音</button></div>
-</section>
-</div></div><section id="results" aria-labelledby="research">
-    <div class="wrap">
-      <div class="rHead">
-        <div><h2 id="research">實測結果</h2></div>
-        <label class="choose">切換錄音
-          <span><select id="sample" aria-label="切換錄音"><option value="0">線圈錄音　09:46:44</option><option value="1">示範錄音 A　10:46:44</option></select><svg aria-hidden="true"><use href="#down"/></svg></span>
-        </label>
-      </div>
-      <div class="workspace">
-        <aside class="summary" aria-live="polite">
-          <div class="confirmed"><i></i>定位成功</div>
-          <div class="date"><span id="date">2026.12.13</span>　錄音起點</div>
-          <div class="time" id="time">09:46:44</div>
-          <p id="verdict"></p>
-          <dl>
-            <div><dt>錄音長度</dt><dd id="duration"></dd></div>
-            <div><dt>可用諧波</dt><dd id="usable"></dd></div>
-            <div><dt>相關係數 <i>r</i>　動態規劃</dt><dd id="coeff"></dd></div>
-            <div><dt>相關係數 <i>r</i>　加權中位數</dt><dd id="coeff2"></dd></div>
-          </dl>
-          <p class="note">錄音與參考序列來自同一線圈站。這兩例用於展示定位流程，無法單獨估計其他錄音的成功率。</p>
-        </aside>
-        <article class="display">
+<div class="panel evidence"><h2>判斷依據</h2><p id="basis"></p><div id="insights"><article class="display">
           <div class="tabs" role="group" aria-label="分析項目">
             <button aria-pressed="true">頻譜地形</button><button aria-pressed="false">全段搜尋</button><button aria-pressed="false">軌跡疊圖</button><button aria-pressed="false">諧波體檢</button>
           </div>
@@ -120,131 +94,80 @@
             </div>
           </div>
           <div id="graph" class="three">
-            <canvas id="dataPlot" role="img" aria-label="六個諧波的立體頻譜地形" tabindex="0" aria-describedby="guide"></canvas>
+            <canvas id="dataPlot" role="img" aria-label="本次錄音的頻譜地形" tabindex="0" aria-describedby="guide"></canvas>
             <div id="tip" role="status" hidden></div>
           </div>
           <div class="gfoot"><p id="guide"></p><span class="gpoint" aria-hidden="true"></span><span id="hint"></span></div>
-        </article>
-      </div>
-      <div class="under">
-        <details id="details">
-          <summary>查看四條定位軌跡與六個諧波的數據 <svg aria-hidden="true"><use href="#down"/></svg></summary>
-          <div class="specs" id="specs"></div>
-          <div class="scrolltable" tabindex="0"><table aria-label="四條定位軌跡"><thead><tr><th>提取方法</th><th>視窗</th><th>錄音起點</th><th>相關係數 r</th><th>與次佳位置的差距</th><th>頻率水準差</th></tr></thead><tbody id="votes"></tbody></table></div>
-          <p class="note">四條軌跡使用兩種提取方法與兩種視窗長度。8 秒視窗的軌跡先排除離群值，相關係數可能與全段搜尋圖略有不同。</p>
-          <div class="scrolltable" tabindex="0"><table aria-label="六個諧波的分析數據"><thead><tr><th>諧波</th><th>頻率</th><th>訊噪比</th><th>標準差</th><th>邊界比例</th><th>平均權重</th><th>判定</th></tr></thead><tbody id="rows"></tbody></table></div>
-          <p class="note">可用條件為訊噪比至少 10 dB，且頻率標準差不超過 150 mHz。平均權重為六個諧波在每一幀正規化後的時間平均，呈現篩選前的相對貢獻。</p>
-        </details>
-        <button id="download">下載本段數據　<span>JSON</span></button>
-      </div>
-      <a class="labEntry" href="#splice"><i></i>從完整錄音到剪接線索 <svg aria-hidden="true"><use href="#down"/></svg></a>
-    </div>
-  </section>
-  <section id="lab" aria-label="剪接偵測與人聲實驗">
-    <div class="labMarker" id="splice"></div><div class="labMarker" id="experiment"></div>
-    <div id="labStage">
-      <div class="labBody">
-        <section class="labCopy" data-panel="splice">
-          <p class="folio">剪接偵測</p>
-          <h2>剪接點找得準嗎？</h2>
-          <p class="labIntro" id="cutDesc">B 的前五分鐘與 A 相同。後半段來自早一小時的錄音，兩段在第 300 秒接合。</p>
-          <div class="labBtns" id="chooseCut" role="group" aria-label="比較示範錄音">
-            <button aria-pressed="false">A　完整錄音</button><button aria-pressed="true">B　剪接錄音</button>
-          </div>
-          <div class="cutParts"><div>前五分鐘起點<b id="cutFirst"></b></div><div>後五分鐘起點<b id="cutLast"></b></div></div>
-          <div class="labBtns" id="cutPoint" role="group" aria-label="選擇查看位置">
-            <button aria-pressed="true">已知接點　05:00</button><button aria-pressed="false">分數最高　09:20</button>
-          </div>
-          <p class="labHint" id="cutNote" aria-live="polite"></p>
-        </section>
-        <section class="labCopy" data-panel="experiment" hidden>
-          <p class="folio">人聲小實驗</p>
-          <h2>人聲有多大影響？</h2>
-          <p class="labIntro">我們在錄音 A 的前兩分鐘加進合成的母音。拖動滑桿調整音量，比較兩種方法的誤差。</p>
-          <label class="voiceLabel" for="strength">合成語音強度 <output id="db"></output></label>
-          <input type="range" id="strength" min="0" max="14" step="1" value="11" aria-label="合成語音相對線圈錄音的均方根電平">
-          <div class="ends"><span>無人聲</span><span>與原音等強</span><span>+30 dB</span></div>
-          <div class="labCompare">
-            <label for="solo">單一頻帶</label><select id="solo" aria-label="單一頻帶的頻率"><option>60 Hz</option><option>120 Hz</option><option selected>180 Hz</option><option>240 Hz</option><option>300 Hz</option><option>360 Hz</option></select>
-            <button id="resetNoise">移除人聲</button>
-          </div>
-          <div id="errors" class="cutParts" aria-live="polite"><div>單頻帶誤差<b id="singleErr"></b></div><div>六頻帶誤差<b id="multiErr"></b></div></div>
-          <p class="labHint">數值為與同時段線圈紀錄的平均絕對誤差。實驗共 15 檔，使用合成語音，僅代表此錄音。</p>
-        </section>
-        <div class="labArt"><canvas id="labCanvas" aria-hidden="true"></canvas></div>
-      </div>
-      <div class="labNav"><a id="labPrev" href="#results">上一幕</a>
-        <div><a href="#splice">剪接偵測</a><i></i><a href="#experiment">人聲實驗</a></div>
-        <a id="labNext" href="#experiment">下一幕</a>
-      </div>
-    </div>
-  </section>
-  <section id="intro" aria-label="技術原理"><div class="stage" id="stage"><div id="journey" hidden>
+        </article><p id="missing"></p></div><div class="cut"><b>剪接線索</b><p id="cut"></p></div></div>
+<div id="sections" class="panel"></div>
+<div class="actions"><button id="json" class="primary">下載結果 JSON</button><button id="csv" class="outline">下載軌跡 CSV</button><button id="print" class="outline">列印報告</button><button id="restart" class="link">分析另一段錄音</button></div>
+</section>
+</div></div><section id="intro" aria-label="技術原理"><div class="stage" id="stage"><div id="journey" hidden>
         <canvas id="cinema" aria-hidden="true"></canvas>
         <div id="stageZone" aria-hidden="true"></div>
         <div class="copy" data-stop="overview">
-          <p class="folio">專題簡介</p>
+          <p class="folio">原理示意 · 專題簡介</p>
           <h2>如何從錄音查時間？</h2>
           <p>電器有時會讓錄音多出一點雜音。比對這些雜音的頻率變化，就有機會找出錄音的時間。</p>
           <a class="sceneLink" href="#earth">從電網頻率開始</a>
         </div>
         <div class="copy" data-stop="earth">
-          <p class="folio">電網頻率</p>
+          <p class="folio">原理示意 · 電網頻率</p>
           <h2>電網頻率會變嗎？</h2>
           <p>台灣本島使用 60 Hz 的交流電。發電量和用電量隨時在變，實際頻率也會在 60 Hz 附近小幅起伏。</p>
           <div class="tools"><button id="locate">聚焦台灣</button><small>拖曳地球轉動視角</small></div>
         </div>
         <div class="copy" data-stop="taiwan">
-          <p class="folio">台灣電網</p>
+          <p class="folio">原理示意 · 台灣電網</p>
           <h2>為什麼能跨縣市比對？</h2>
           <p>台北和高雄使用同一座電網。在同一時間，兩地測到的頻率通常會一起升降。</p>
           <div class="tools"><button id="resetMap">重設視角</button><small>城市連線為同步示意</small></div>
         </div>
         <div class="copy" data-stop="room">
-          <p class="folio">室內收音</p>
+          <p class="folio">原理示意 · 室內收音</p>
           <h2>麥克風錄到什麼？</h2>
           <p>電器運轉時可能發出低沉的嗡嗡聲。即使耳朵聽不見，錄音裡也可能找得到。電磁干擾也能留下類似的訊號。</p>
           <div class="tools"><button id="tone">試聽 60 Hz 純音</button><small>合成示意音</small></div>
         </div>
         <div class="copy" data-stop="voice">
-          <p class="folio">人聲干擾</p>
+          <p class="folio">原理示意 · 人聲干擾</p>
           <h2>有人說話會影響嗎？</h2>
           <p>會。人聲和電網訊號有時會出現在相近的頻率。只找最強的聲音，很容易把人聲當成電網訊號。</p>
           <div class="tools"><button id="part" aria-pressed="false">撥開聲浪</button><small>粒子為人聲干擾示意</small></div>
         </div>
         <div class="copy" data-stop="layers">
-          <p class="folio">拆解頻譜</p>
+          <p class="folio">原理示意 · 拆解頻譜</p>
           <h2>為什麼看六個頻率？</h2>
           <p><span>手機可能濾掉低頻，但</span>電網的變化也可能出現在 120、180 Hz 等位置。<span>選一個頻率，看它在這段錄音裡有多清楚。</span></p>
           <div id="bands" role="group" aria-label="選擇諧波"></div>
           <div class="measure" id="bandInfo" aria-live="polite"></div>
         </div>
         <div class="copy" data-stop="extraction">
-          <p class="folio">排除干擾</p>
+          <p class="folio">原理示意 · 排除干擾</p>
           <h2>怎麼排除人聲？</h2>
           <p>第一種方法讓較清楚的訊號占更大比重。第二種會看前後幾秒，找出變化較連續的一條線。</p>
           <div id="methods" class="tools" role="group" aria-label="比較提取方法"><button aria-pressed="true">同時顯示</button><button aria-pressed="false">加權中位數</button><button aria-pressed="false">動態規劃</button></div>
         </div>
         <div class="copy" data-stop="coil">
-          <p class="folio">參考資料庫</p>
+          <p class="folio">原理示意 · 參考資料庫</p>
           <h2>拿什麼來比對？</h2>
           <p>我們用線圈記錄電網產生的磁場變化。每秒算出一次頻率，記下時間，留給日後比對。</p>
           <div class="tools"><button id="flux" aria-pressed="true">隱藏磁場</button><small>線圈結構示意</small></div>
         </div>
         <div class="copy" data-stop="tunnel">
-          <p class="folio">逐秒比對</p>
+          <p class="folio">原理示意 · 逐秒比對</p>
           <h2>怎麼找出那十分鐘？</h2>
           <p>把十分鐘的錄音從第一秒開始比對。每次往後移一秒，看哪段紀錄最像。拖動下方滑桿，可以每小時抽看一段。</p>
           <label class="seek"><span>每小時取一段 <output id="stamp"></output></span><input id="hour" type="range" min="0" max="47" step="1" value="0" aria-label="每小時的線圈片段"></label>
         </div>
         <div class="copy" data-stop="match">
-          <p class="folio">最佳比對</p>
-          <h2>四次都找到同一秒</h2>
-          <p>我們用兩種方法，各自檢查 8 秒和 16 秒的片段。這次四個結果都和原檔的錄音時間相符。</p>
-          <div class="tools"><a class="sceneLink" href="#results">查看完整比對結果</a><small>同源錄音示範</small></div>
+          <p class="folio">原理示意 · 最佳比對</p>
+          <h2>如何核對四次比對？</h2>
+          <p>我們用兩種方法，各自檢查 8 秒和 16 秒的片段。若候選時間分散，或與線圈紀錄的平均頻率差太大，就不能確認起點。</p>
+          <div class="tools"><a class="sceneLink" href="#desk">回到錄音鑑識</a><small>教學畫面</small></div>
         </div>
         <div class="navigator">
-          <button id="chapters" aria-expanded="false" aria-controls="chapterList">場景<svg aria-hidden="true"><use href="#down"/></svg></button><a id="backStep" href="#experiment">上一幕</a>
+          <button id="chapters" aria-expanded="false" aria-controls="chapterList">場景<svg aria-hidden="true"><use href="#down"/></svg></button><a id="backStep" href="#desk">上一幕</a>
           <div id="stops" aria-label="場景進度"></div>
           <a id="forwardStep" href="#earth">下一幕</a>
         </div>
@@ -255,32 +178,16 @@
 <div><b>連續錄滿 8 分鐘</b><p>片段太短，容易對上其他時刻。滿 8 秒可以先檢查訊號。</p></div>
 <div><b>保留原本的環境聲</b><p>附近有插電設備時，較可能錄到電網訊號。降噪和濾波可能把它一起去掉。</p></div>
 <div><b>確認是同一座電網</b><p>這裡使用台灣本島的 60 Hz 電網紀錄。錄音與參考檔要來自同一電網。</p></div></div></section>
-<section id="help"><h2>常見問題</h2><div class="helpList" id="faq"><details><summary>手機錄音能用嗎？</summary><p>可以試。手機的降噪功能有時會濾掉低頻。盡量保留原音，若是 M4A，請先轉成 WAV。只改副檔名沒有用。</p></details><details><summary>為什麼今天錄的音找不到時間？</summary><p>先看錄音鑑識區的起迄時間。錄音和線圈紀錄必須涵蓋同一時段。用「更換 NPZ」載入當時的參考檔，沒有同期紀錄時，無法確認錄音日期。</p></details><details><summary>錄音一定要有八分鐘嗎？</summary><p>8 秒起可以檢查訊號，17 秒起可嘗試比對，29 秒起能檢查頻率落差。錄滿八分鐘有助於區分相似時段，仍要看訊號品質。</p></details><details><summary>上傳後誰能聽到我的錄音？</summary><p><span id="privacyHelp">瀏覽器版只在這個分頁讀取音檔。</span>本站不辨識談話內容。分析後可清除音檔和結果。下載的 JSON 含有檔名，分享前請先確認。</p></details><details><summary>為什麼要檢查六個頻率？</summary><p>台灣本島的電網頻率約為 60 Hz。當 60 Hz 很微弱時，120 或 180 Hz 等倍數處還可能留下訊號。<a href="#layers">看六個頻率</a></p></details><details><summary>四次比對都一樣，就能確定時間嗎？</summary><p>還要看其他時段會不會同樣相似，並確認平均頻率差有沒有超過 2 mHz。相關係數接近 1 只表示兩條曲線很像。<a href="#results">查看實測</a></p></details><details><summary>能確定錄音被剪接過嗎？</summary><p>單靠頻率落差無法判定。剪接範例 B 在第五分鐘換了一段錄音，但最大的落差出現在第九分二十秒。請回聽原檔並核對其他證據。<a href="#splice">比較兩份錄音</a></p></details><details><summary>沒有音檔怎麼試？</summary><p>按「試跑合成範例」。程式會從目前的線圈紀錄取出八分鐘，做成測試音訊，再跑一次比對流程。<a href="#desk">回到錄音鑑識</a></p></details></div></section>
-<div id="resources"><details id="durationStudy"><summary>互動圖解｜錄音長度有什麼影響？</summary><figure class="durationStudy">
-            <figcaption><label for="minutes">連續錄音長度</label><output id="minuteValue" for="minutes">8 分鐘</output></figcaption>
-            <svg viewBox="0 0 440 116" aria-hidden="true" id="minuteChart">
-              <defs>
-                <linearGradient id="wash" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#edb961" stop-opacity=".21"/><stop offset="1" stop-color="#edb961" stop-opacity="0"/></linearGradient>
-                <clipPath id="segment"><rect id="lengthMask" width="346" height="116"/></clipPath>
-              </defs>
-              <g stroke="#9cc3ea" stroke-width=".55" opacity=".35"><path d="M6 10H434M6 58H434M6 106H434"/><path stroke-dasharray="2 5" d="M91.6 10V106M177.2 10V106M262.8 10V106M348.4 10V106"/></g>
-              <g stroke="#7aaddb"><path id="minutePath" stroke-width="1.55"/></g>
-              <g clip-path="url(#segment)"><path id="minuteArea" stroke="none" fill="url(#wash)"/><use href="#minutePath" class="chosenPath" /></g>
-              <path id="minuteCursor" stroke="#ffcf82" stroke-width="1" d="M0 4V111"/><circle id="minuteDot" r="4" fill="#ffd089" stroke="#fff0c0"/>
-            </svg>
-            <input type="range" id="minutes" min="0" max="10" value="8" step="1" aria-describedby="minuteAdvice">
-            <div class="ruler" aria-hidden="true"><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10 min</span></div>
-            <p id="minuteAdvice" aria-live="polite">已達建議長度，還要確認訊號品質和參考時段。</p>
-            <p class="figureNote">這是 09:46:44 開始的實測錄音。拖曳滑桿看不同長度能保留多少變化，圖表不會重新計算時間。</p>
-          </figure></details><details id="glossary"><summary>名詞小辭典</summary><dl class="lexicon">
+<section id="help"><h2>常見問題</h2><div class="helpList" id="faq"><details><summary>手機錄音能用嗎？</summary><p>可以試。手機的降噪功能有時會濾掉低頻。盡量保留原音，若是 M4A，請先轉成 WAV。只改副檔名沒有用。</p></details><details><summary>為什麼今天錄的音找不到時間？</summary><p>先看錄音鑑識區的起迄時間。錄音和線圈紀錄必須涵蓋同一時段。用「更換 NPZ」載入當時的參考檔，沒有同期紀錄時，無法確認錄音日期。</p></details><details><summary>錄音一定要有八分鐘嗎？</summary><p>8 秒起可以檢查訊號，17 秒起可嘗試比對，29 秒起能檢查頻率落差。錄滿八分鐘有助於區分相似時段，仍要看訊號品質。</p></details><details><summary>上傳後誰能聽到我的錄音？</summary><p><span id="privacyHelp">瀏覽器版只在這個分頁讀取音檔。</span>本站不辨識談話內容。分析後可清除音檔和結果。下載的 JSON 含有檔名，分享前請先確認。</p></details><details><summary>為什麼要檢查六個頻率？</summary><p>台灣本島的電網頻率約為 60 Hz。當 60 Hz 很微弱時，120 或 180 Hz 等倍數處還可能留下訊號。<a href="#layers">看六個頻率</a></p></details><details><summary>四次比對都一樣，就能確定時間嗎？</summary><p>還要看其他時段會不會同樣相似，並確認平均頻率差有沒有超過 2 mHz。相關係數接近 1 只表示兩條曲線很像。<a href="#desk">錄音鑑識</a></p></details><details><summary>能確定錄音被剪接過嗎？</summary><p>單靠頻率落差無法判定。請回聽原檔並核對其他證據。</p></details></div></section>
+<div id="resources"><details id="glossary"><summary>名詞小辭典</summary><dl class="lexicon">
           <div><dt><a href="#earth">電網頻率 <small>ENF</small></a></dt><dd>交流電每秒變化的週期數。電網頻率的細微起伏，是這裡用來比對時間的訊號。</dd></div>
           <div><dt><a href="#layers">諧波 <small>Harmonic</small></a></dt><dd>頻率為基頻整數倍的成分。基頻為 60 Hz 時，第三諧波就在 180 Hz。</dd></div>
-          <div><dt><a href="#experiment">訊噪比 <small>SNR</small></a></dt><dd>訊號與雜訊的功率比，常用分貝表示。數值愈高，目標訊號通常愈容易分辨。</dd></div>
+          <div><dt><a href="#layers">訊噪比 <small>SNR</small></a></dt><dd>訊號與雜訊的功率比，常用分貝表示。數值愈高，目標訊號通常愈容易分辨。</dd></div>
           <div><dt><a href="#coil">參考資料庫 <small>Reference</small></a></dt><dd>線圈站依時間排列的頻率紀錄。本站每秒一筆，用來逐秒尋找可能的錄音起點。</dd></div>
           <div><dt><a href="#extraction">時間視窗 <small>Window</small></a></dt><dd>每次取來估算頻率的一小段錄音。本站用 8 秒和 16 秒兩種長度，每秒往前移一次。</dd></div>
           <div><dt><a href="#extraction">四軌比對 <small>4 tracks</small></a></dt><dd>兩種視窗各用加權中位數和動態規劃提取頻率，得到四個估計，檢查起點是否相符。</dd></div>
           <div><dt><a href="#match">相關係數 <small>r</small></a></dt><dd>介於 −1 和 1 之間。愈接近 1，兩條曲線愈傾向同步升降。這個數值不代表正確機率。</dd></div>
-          <div><dt><a href="#results">毫赫茲 <small>mHz</small></a></dt><dd>千分之一赫茲。若頻率從 60.000 Hz 升到 60.020 Hz，差值就是 20 mHz。</dd></div>
+          <div><dt><a href="#desk">毫赫茲 <small>mHz</small></a></dt><dd>千分之一赫茲。若頻率從 60.000 Hz 升到 60.020 Hz，差值就是 20 mHz。</dd></div>
         </dl></details></div><section id="project"><h2 class="deskTitle">關於我們</h2>
 <p>「弦外之音」研究如何用電網頻率推估錄音時間，也測試剪接和人聲干擾會怎麼影響比對。這個網站讓你用自己的錄音試算，並查看每次判斷的依據。</p>
 <button class="link" id="about">實測資料說明</button><details id="sources"><summary>引用與授權</summary><ol class="bibliography">
@@ -291,7 +198,7 @@
           </ol>
           <div class="credits">
             <h3>資料與程式</h3>
-            <p>實測數據來自「弦外之音」的線圈紀錄與分析結果。人聲實驗使用合成母音。網站收錄頻率序列與分析數值，未收錄原始錄音。</p>
+            <p>實測數據來自「弦外之音」的線圈紀錄與分析結果。網站收錄頻率序列與分析數值，未收錄原始錄音。</p>
             <p>繪圖、播放及本機分析使用瀏覽器原生的 WebGL、Canvas、Web Audio 和 Web Workers，字型取自裝置。本機版使用專題 App 的 Python 程式及 NumPy、SciPy、Matplotlib。</p>
             <h3>地圖與地勢</h3>
             <p>海岸輪廓取自 <a href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener noreferrer">Natural Earth</a> 公共領域資料，按顯示比例簡化。台灣地勢經取樣並放大起伏，城市連線僅示意同步關係。</p>
@@ -299,11 +206,9 @@
             <h3>引用本站</h3>
             <p id="siteCitation">《弦外之音 Beyond the Sound》。電網頻率與錄音時間比對，2026 年。</p>
             <p id="rights">本站未另行授權使用程式、圖文或實測資料。各項素材的權利由原權利人保留，外部資料依原來源的授權條件使用。</p>
-            <button class="link" id="copySource">複製引用文字</button><span role="status" id="copyStatus"></span></div></details></section></div></div></main><div class="utilityDesk"><footer><div class="shell"><button id="stopService" hidden class="link">關閉本機服務</button><b>弦外之音</b><a href="#results">實測結果</a><a href="#overview">3D 技術原理</a><a href="#sources">引用與授權</a><a href="#home">回到首頁 ↑</a></div></footer>
+            <button class="link" id="copySource">複製引用文字</button><span role="status" id="copyStatus"></span></div></details></section></div></div></main><div class="utilityDesk"><footer><div class="shell"><button id="stopService" hidden class="link">關閉本機服務</button><b>弦外之音</b><a href="#desk">錄音鑑識</a><a href="#overview">3D 技術原理</a><a href="#sources">引用與授權</a><a href="#home">回到首頁 ↑</a></div></footer>
 </div><dialog id="notes" aria-labelledby="notesTitle"><form method="dialog"><button class="icon" aria-label="關閉"><svg><use href="#x"/></svg></button></form><h2 id="notesTitle">資料說明</h2>
-<h3>實測錄音</h3><p>兩段十分鐘的錄音來自建立參考紀錄的同一座線圈站。已知起點為 2026 年 12 月 13 日 09:46:44 和 10:46:44。這項測試可檢查時間是否對得上，無法估算其他錄音的準確率。</p>
-<h3>怎麼讀圖？</h3><p>全段搜尋圖每五分鐘只保留最高分。疊圖中的兩條曲線各自減去平均值，方便比較起伏。對照用的兩份錄音固定使用當時的紀錄，不隨首頁選取的線圈檔改變。</p>
-<h3>剪接與人聲實驗</h3><p>示範錄音 B 的前半段取自 20261213_104644.wav 的前五分鐘，後半段取自 20261213_094644.wav 的後五分鐘。兩段已逐筆核對聲音取樣。已知接點在 05:00，程式的最高分卻在 09:20。階梯分數衡量相鄰兩段的頻率落差，最高分未必就是剪接點。人聲實驗用合成母音混入錄音 A，結果限於這組測試。</p></dialog>
+<p>技術原理使用固定素材解說比對方法。錄音鑑識的互動圖表由本次音檔計算。</p></dialog>
 <script src="quality.js"></script>
 <script src="data.js"></script>
 <script src="geography.js"></script>
@@ -313,11 +218,11 @@
 <script src="journey.js"></script>
 <script src="scene.js"></script>
 <script src="report.js"></script>
-<script src="lab-data.js"></script>
 
 
-<script src="lab-art.js"></script>
 
-<script src="lab.js"></script>
+
+
+
 
 <script src="engine.js"></script><script src="desk.js"></script><script src="site-info.js"></script></body></html>

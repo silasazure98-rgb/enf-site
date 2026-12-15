@@ -1,5 +1,4 @@
-﻿:root{--head:74px;background:#091624}
-body{background:#091624;color:#edf4fb}
+:root{--head:74px;background:#091624}
 header{background:#091624f7;box-shadow:0 1px #a7caed1c;z-index:50;padding-inline:4vw}
 #menu{gap:clamp(19px,2.3vw,38px);left:50%}
 #menu a{display:block;letter-spacing:.035em}
@@ -64,3 +63,21 @@ header{background:#091624} .utilityDesk #drop{background:#0e1f30;border-color:#5
 #cloudNotice label{display:block;color:#ffdfa8;margin-top:7px}
 #cloudNotice input{width:17px;height:17px;vertical-align:middle}
 #syncNow{font-size:.89rem}#syncNow:disabled{opacity:.6}
+/* 固定深色底：避免外層或瀏覽器把頁面底色換成白色時，淺色文字看不見 */
+html,body{background:#091624}.utilityDesk{background:#091624;color:#edf4fb}
+
+#insights{margin:22px 0}#insights .three{display:block;margin:0}#insights .tabs{display:flex;gap:clamp(10px,3vw,42px);overflow:auto}
+#insights .tabs button{white-space:nowrap;color:#b9cfe3;padding:12px 0}
+#insights .tabs button[aria-pressed=true],#insights .mode button[aria-pressed=true]{color:#ffcf80}
+#insights button:disabled{opacity:.4;cursor:default}#insights #graph{height:clamp(280px,44vw,490px);position:relative}
+#insights #dataPlot{width:100%;height:100%}#insights .options,#insights .mode,#insights .legend,#insights .gfoot{display:flex;align-items:center;flex-wrap:wrap}
+#insights #guide,#insights #missing{font-size:.9rem;color:#aec7df}#insights #missing{color:#ffd292}
+@media(max-width:600px){#insights .tabs{justify-content:space-between;gap:6px}#insights .tabs button{font-size:.79rem}#insights #hint{display:none}}
+
+#insights .mode button{min-width:40px;min-height:40px;border-radius:6px}
+#insights .mode{gap:3px}
+#insights .mode button[aria-pressed=true]{background:#253f59}
+#insights .tabs button:disabled{opacity:.62}
+#insights #graph.three{touch-action:pan-y}#insights #graph.three canvas{touch-action:none}
+#insights .options{gap:10px}
+@media print{#insights .mode,#hint{display:none!important}#insights #graph{background:#101e30!important;print-color-adjust:exact}}

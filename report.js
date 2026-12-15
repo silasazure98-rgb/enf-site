@@ -4,35 +4,15 @@ const $=id=>document.getElementById(id);
 const graph=$('graph'),canvas=$('dataPlot'),c=canvas.getContext('2d'),tip=$('tip'),tabs=[...document.querySelectorAll('.tabs button')];
 const {min,max,cos,sin,abs,round,floor}=Math;
 const clamp=(x,a=0,b=1)=>min(b,max(a,x));
-const cases=window.ENF_DATA;
-let d=cases[0],mode=0,is3=true,yaw=-.38,elev=.46,drag=null,pointer=null,focus=null,w,h,tiny,hit=[],pending=0;
+
+let d=null,mode=0,is3=true,yaw=-.38,elev=.46,drag=null,pointer=null,focus=null,w,h,tiny,hit=[],pending=0;
 const blue='#7ecbff',gold='#ffcd75',ice='#dcecfb',muted='#a7bed4',grid='rgba(129,181,232,.19)',dim='#1b3e63';
 const pad=n=>String(n).padStart(2,'0');
 const time=secs=>pad(floor(secs/60))+':'+pad(floor(secs%60));
 const sec=n=>{let a=String(new Date(Date.parse(d.origin.replace(' ','T')+'Z')+n*1000).toISOString());return a.slice(5,10).replace('-','/')+' '+a.slice(11,19)};
-const available=i=>d.snr[i]>=10&&d.std[i]<=150;
+const available=i=>d.usable[i];
 const names=['頻譜地形','全段搜尋','軌跡疊圖','諧波體檢'];
 const hiNames=['相對能量','相關係數','頻率偏差','訊噪比'];
-function info(){
- $('time').textContent=d.start.slice(11);
- $('date').textContent=d.start.slice(0,10).replaceAll('-','.');
- $('duration').textContent=d.seconds/60+' 分鐘';
- $('usable').textContent=d.snr.filter((s,i)=>available(i)).length+' / 6';
- $('coeff').textContent=d.peaks[0].r.toFixed(3);$('coeff2').textContent=d.peaks[1].r.toFixed(3);
- $('verdict').textContent='四次比對都找到同一個時間。這次共檢查了 '+d.positions.toLocaleString('en-US')+' 個可能的起點。';
- $('specs').textContent=d.name+'　｜　'+d.rate.toLocaleString('en-US')+' Hz　｜　'+d.points+' 幀　｜　線圈參考時段　'+d.origin.slice(5,16).replace('-','/')+' 至 '+d.end.slice(5,16).replace('-','/');
- const rows=$('rows');rows.replaceChildren();
- $('votes').replaceChildren();
- d.votes.forEach(v=>{
-  const tr=$('votes').insertRow();
-  [v.method==='dp'?'動態規劃':'加權中位數',v.window+' 秒',v.start.slice(11),v.correlation.toFixed(4),v.margin.toFixed(4),v.level_mHz.toFixed(3)+' mHz'].forEach(val=>tr.insertCell().textContent=val);
- });
- d.snr.forEach((s,i)=>{
-  let tr=rows.insertRow();
-  ['h'+(i+1),60*(i+1)+' Hz',s.toFixed(1)+' dB',d.std[i].toFixed(1)+' mHz',d.edge[i].toFixed(1)+'%',d.weights[i].toFixed(2)+'%',available(i)?'可用':'未通過'].forEach(val=>tr.insertCell().textContent=val);
-  if(!available(i))tr.lastElementChild.className='exclude';
- });
-}
 function switchPlot(reset){
  if(reset){yaw=mode===0?-.38:-.30;elev=mode===0?.46:.39}
  pointer=focus=drag=null;
@@ -46,12 +26,7 @@ function switchPlot(reset){
   [['','可用'],['warm','門檻 10 dB']]
  ];
  $('legend').innerHTML=labels[mode].map(([klass,s])=>'<span><i class="'+klass+'"></i>'+s+'</span>').join('');
- const captions=[
-  '將六個諧波換算到基頻，觀察 10 分鐘內的能量分布。'+(is3?'金線標出各時段的能量峰值。':'顏色越亮，該頻率的相對能量越高。'),
-  '每 5 分鐘保留最高的相關係數。兩種方法的最高點都落在 '+d.start.slice(11)+'，動態規劃的次佳位置為 '+d.peaks[0].runner.toFixed(3)+'。',
-  '錄音與參考各自扣除平均頻率後，比較同一時段的變化。'+(is3?'兩條曲線分開排列，方便觀察。':'兩條線幾乎重合，可移到線上查看差值。'),
-  '錄音需有訊噪比至少 10 dB、標準差不超過 150 mHz 的諧波。'+(available(3)?'這段錄音的六個諧波都可用。':'第四諧波未通過，另外五個可用。')
- ];
+ const captions=['六個頻帶換算至基頻，每個 8 秒視窗以最強能量為 0 dB。橫軸標示視窗中心，3D 金線為峰值。','顯示兩種 8 秒軌跡每五分鐘最高的相關係數。最高點不等於定位結論。','藍色是線圈紀錄，橙色是錄音。各自扣除平均頻率後比較起伏。','訊噪比至少 10 dB 且標準差不超過 150 mHz 才列為可用。'];
  $('guide').textContent=captions[mode];$('hint').textContent=is3?'拖曳旋轉 · 點選讀值':'移動或點選讀值';
  canvas.setAttribute('aria-label',names[mode]+'，'+(is3?'立體視圖。方向鍵旋轉，Home 重設。':'平面視圖。左右鍵移動游標。')+' 顯示'+hiNames[mode]);
  draw();
@@ -90,15 +65,15 @@ const ramp=db=>table[clamp(round((db+50)*10),0,500)];
 function findPeak(row){let high=0;row.forEach((v,i)=>{if(v>row[high])high=i});return high}
 function at(pts,text){hit.push([pts[0],pts[1],text])}
 const fieldLabel=(i,j)=>'錄音 '+time(d.frameTimes[i])+(d.frameTimes[i]%1?'.5':'')+'　'+(j*12.5-400).toFixed(1)+' mHz'+String.fromCharCode(10)+'相對能量  '+d.terrain[i][j].toFixed(2)+' dB';
-const seriesLabel=i=>'錄音 '+time(i+d.offset)+String.fromCharCode(10)+'線圈  '+d.ref[i].toFixed(2)+' mHz'+String.fromCharCode(10)+'錄音  '+d.track[i].toFixed(2)+' mHz'+String.fromCharCode(10)+'相差  '+abs(d.track[i]-d.ref[i]).toFixed(2)+' mHz';
+const seriesLabel=i=>'錄音 '+time(d.times[i])+String.fromCharCode(10)+'線圈  '+d.ref[i].toFixed(2)+' mHz'+String.fromCharCode(10)+'錄音  '+d.track[i].toFixed(2)+' mHz'+String.fromCharCode(10)+'相差  '+abs(d.track[i]-d.ref[i]).toFixed(2)+' mHz';
 const peakLabel=(i,j)=>{let a=d.peaks[j].envelope[i];return (j?'加權中位數':'動態規劃')+'  r = '+a[1].toFixed(4)+String.fromCharCode(10)+sec(a[0])};
-const qualityLabel=i=>'h'+(i+1)+'　'+60*(i+1)+' Hz　'+(available(i)?'可用':'未通過')+String.fromCharCode(10)+'訊噪比  '+d.snr[i].toFixed(1)+' dB'+String.fromCharCode(10)+'標準差  '+d.std[i].toFixed(1)+' mHz'+String.fromCharCode(10)+'平均權重  '+d.weights[i].toFixed(2)+'%';
+const qualityLabel=i=>'h'+(i+1)+'　'+60*(i+1)+' Hz　'+(available(i)?'可用':'未通過')+String.fromCharCode(10)+'訊噪比  '+d.snr[i].toFixed(1)+' dB'+String.fromCharCode(10)+'標準差  '+d.std[i].toFixed(1)+' mHz';
 function flat(){
  const left=tiny?39:52,right=w-(tiny?12:27),bottom=h-42,top=43;
  const width=right-left,height=bottom-top;
- const low=[-400,-.2,-80,0][mode],high=[400,1,80,60][mode];
+ const low=[-400,-.2,-d.span,min(0,...d.snr)][mode],high=[400,1,d.span,d.db][mode];
  const x=q=>left+q*width,y=q=>bottom-height*(q-low)/(high-low);
- const base=mode===1?d.window-600:600;
+ const base=mode===1?d.window:d.seconds;
  const num=mode===3?6:(tiny?4:6);
  const unit=['相對 60 Hz 的偏差（mHz）','相關係數 r','頻率偏差（mHz）','訊噪比（dB）'][mode];
  label(unit,left,16,ice,13,'left');
@@ -118,7 +93,7 @@ function flat(){
  if(mode!==3)for(let i=0;i<=num;i++){
   let p=i/num,loc=x(p);
   path([[loc,top],[loc,bottom]],grid,.8);
-  label(mode===1?round(p*base/3600)+' h':time(round(p*600)),loc,bottom+19,muted,12,'center',false)
+  label(mode===1?(p*base/3600).toFixed(2)+' h':time(round(p*(mode===0?d.seconds-8:d.seconds)+(mode===0?4:0))),loc,bottom+19,muted,12,'center',false)
  }
  if(mode===1){
   for(let j=1;j>=0;j--){
@@ -134,19 +109,19 @@ function flat(){
    path(pts,j?'#ffbe66ac':blue,j?1.6:1.23);
   }
   const peak=d.peaks[0],px=x(peak.time/base),py=y(peak.r);
-  path([[left,y(peak.runner)],[right,y(peak.runner)]],'#e9eff7a0',1,false,[4,4]);
+
   path([[px,bottom],[px,py]],gold,1.45,false,[2,3]);dot(px,py,4.7,gold);
-  label(d.start.slice(11)+'  ·  '+peak.r.toFixed(3),right,16,gold,13,'right')
+  label(sec(peak.time)+'  ·  '+peak.r.toFixed(3),right,16,gold,13,'right')
  }else if(mode===2){
   for(let j=0;j<2;j++){
    let series=j?d.track:d.ref;
-   const pts=series.map((v,i)=>[x((i+d.offset)/600),y(v)]);
+   const pts=series.map((v,i)=>[x((d.times[i])/d.seconds),y(v)]);
    path(pts,j?gold:blue,j?1.6:4.1);
    if(j)pts.forEach((pt,i)=>at(pt,()=>seriesLabel(i)));
   }
  }else if(mode===3){
-  for(let i=0;i<6;i++){
-   let a=x((i+.5)/6),b=y(d.snr[i]),bw=width/10;
+  for(let i=0;i<d.snr.length;i++){
+   let a=x((i+.5)/d.snr.length),b=y(d.snr[i]),bw=width/10;
    const g=c.createLinearGradient(0,b,0,bottom);g.addColorStop(0,available(i)?blue:'#adacbe');g.addColorStop(1,dim);
    c.fillStyle=g;c.fillRect(a-bw/2,b,bw,bottom-b);label(d.snr[i].toFixed(1),a,b-12,ice,13);label('h'+(i+1),a,bottom+19);
    at([a,b],()=>qualityLabel(i))
@@ -200,15 +175,15 @@ function space(){
    ends.forEach((pt,k)=>label((k?'＋':'−')+'400 mHz',pt[0]+(cx*(xnear-.5)>0?15:-15),pt[1]-13,muted,12));
   }
  }else if(mode<3){
-  const area=mode===1,base=area?d.window-600:600;
+  const area=mode===1,base=area?d.window:d.seconds;
   for(let j of seq(2,cx)){
    const z=j?.78:.22;
    const ser=area?d.peaks[j].envelope:j?d.track:d.ref;
    const pts=[];
    for(let i=0;i<ser.length;i++) {
     if(ser[i]===null)continue;
-    const a=area?ser[i][0]:i+d.offset;
-    const value=area?clamp((ser[i][1]+.2)/1.2):clamp((ser[i]+65)/130);
+    const a=area?ser[i][0]:d.times[i];
+    const value=area?clamp((ser[i][1]+.2)/1.2):clamp((ser[i]+d.span)/(2*d.span));
     const p=P(a/base,value,z);pts.push(p);at(p,()=>area?peakLabel(i,j):seriesLabel(i));
    }
    let color=j?gold:blue;
@@ -223,8 +198,8 @@ function space(){
    }
   }
  }else{
-  for(let i of seq(6,-sx)){
-   let x=(i+.5)/6,dh=d.snr[i]/60,xl=x-.052,xr=x+.052;
+  for(let i of seq(d.snr.length,-sx)){
+   let x=(i+.5)/d.snr.length,dh=max(0,d.snr[i])/d.db,xl=x-.052,xr=x+.052;
    const front=znear?.78:.22,back=1-front,side=xnear?xr:xl;
    const col=available(i)?blue:'#9fa4bc';
    const gradient=c.createLinearGradient(0,P(x,dh,front)[1],0,P(x,0,front)[1]);gradient.addColorStop(0,available(i)?'#459ddd':'#657488');gradient.addColorStop(1,'#102e4d');
@@ -234,13 +209,13 @@ function space(){
    let pt=P(x,dh,.5);at(pt,()=>qualityLabel(i));
    if(abs(cx)>.52){label(d.snr[i].toFixed(1),pt[0],pt[1]-18,ice,13);let foot=P(x,0,znear);label('h'+(i+1),foot[0],foot[1]+15,muted,12)}
   }
-  path([P(0,10/60,znear),P(1,10/60,znear)],gold,1.3,false,[4,4])
+  path([P(0,10/d.db,znear),P(1,10/d.db,znear)],gold,1.3,false,[4,4])
  }
  if(mode!==3&&abs(cx)>.35){
   let count=tiny||abs(cx)<.7?2:4;
   for(let i=0;i<=count;i++){
    const p=P(i/count,0,znear);
-   label(mode===1?round(48*i/count)+' h':time(600*i/count),p[0],p[1]+17,muted,12)
+   label(mode===1?(d.window*i/count/3600).toFixed(2)+' h':time((mode===0?d.seconds-8:d.seconds)*i/count+(mode===0?4:0)),p[0],p[1]+17,muted,12)
   }
  }
 }
@@ -263,7 +238,7 @@ function readout(){
  tip.style.left=clamp(x+width+18<w?x+13:x-13-width,1,w-width-1)+'px';
 }
 function draw(){
- pending=0;if(!near)return;w=graph.clientWidth;h=graph.clientHeight;tiny=w<480;
+ pending=0;if(!d||!near)return;w=graph.clientWidth;h=graph.clientHeight;tiny=w<480;
  if(w<2||h<2)return;
  const px=window.ENFQuality.pixels(w,h,true);
  if(canvas.width!==round(w*px)||canvas.height!==round(h*px)){canvas.width=round(w*px);canvas.height=round(h*px)}
@@ -311,10 +286,20 @@ tabs.forEach((btn,i)=>{btn.onclick=()=>{mode=i;is3=i===0||i===3;switchPlot(true)
 $('is3').onclick=()=>{is3=true;switchPlot(false)};
 $('is2').onclick=()=>{is3=false;switchPlot(false)};
 $('restore').onclick=()=>switchPlot(true);
-$('sample').onchange=e=>{d=cases[+e.target.value];info();switchPlot(false)};
-$('download').onclick=()=>{
- const blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json;charset=utf-8'});
- const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='enf-'+d.start.slice(11).replaceAll(':','')+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
+new ResizeObserver(redraw).observe(graph);
+window.setAnalysis=r=>{
+ hit=[];pointer=focus=drag=null;tip.hidden=true;d=null;c.clearRect(0,0,canvas.width,canvas.height);
+ if(!r)return;
+ const rows=r.rows,ov=r.ok&&r.overlay||[],T=r.terrain||[],times=r.frameTimes||[];
+ const peaks=(r.curves||[]).map(envelope=>{
+ const [time,v]=envelope.reduce((a,b)=>a[1]>b[1]?a:b,[0,-Infinity]);return {time,r:v,envelope}
+ });
+ const snr=rows.map(v=>v.snr??0);
+ d={usable:rows.map(v=>v.usable),seconds:r.duration,terrain:T,frameTimes:times,origin:r.origin,peaks,snr,std:rows.map(v=>v.std??Infinity),db:max(60,...snr),span:max(80,...ov.map(v=>max(abs(v[1]),abs(v[2])))),times:ov.map(v=>v[0]),ref:ov.map(v=>v[1]),track:ov.map(v=>v[2]),window:max(1,(Date.parse(r.end.replace(' ','T'))-Date.parse(r.origin.replace(' ','T')))/1000-r.duration,...peaks.map(p=>p.envelope.at(-1)?.[0]||0))};
+ if(T.length===1){d.terrain=[T[0],T[0]];d.frameTimes=[times[0],times[0]]}
+ const valid=[T.length,peaks.length===2&&peaks.every(p=>p.envelope.length),ov.length,rows.length];
+ tabs.forEach((b,i)=>b.disabled=!valid[i]);
+ $('missing').textContent=[!valid[1]?'沒有足夠的有效搜尋資料。':'',!valid[2]?'無法確認對應時段，未繪製疊圖。':''].join(' ');
+ mode=valid.findIndex(Boolean);is3=true;switchPlot(true);
 };
-new ResizeObserver(redraw).observe(graph);info();switchPlot(true);
 })();

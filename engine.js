@@ -171,7 +171,7 @@ window.ENFWorker=function(){
  function peakOffset(a,b,c){
   const d=a-2*b+c;return abs(d)>1e-12?.5*(a-c)/d:0
  }
- function spectrum(x,sec){
+ function spectrum(x,sec,report){
   const win=sec*rate,n=sec===8?65536:131072,df=rate/n,steps=floor((x.length-win)/rate)+1;
   const {r,im,fft}=plan(n),window=Float64Array.from({length:win},(_,i)=>(1-cos(T*i/win))/win);
   const bounds=range(6,j=>{
@@ -187,7 +187,7 @@ window.ENFWorker=function(){
    fft();
    for(let pass=0;pass<2&&m+pass<steps;pass++){
     const f=F(6),w=F(6),snr=F(6);
-    score.fill(0);
+    score.fill(0);const view=report?F(65):null;
     for(let j=0;j<6;j++){
      const {lo,hi,left,right,noise,map}=bounds[j];
      let best=lo,e=0,p=0;
@@ -196,6 +196,10 @@ window.ENFWorker=function(){
       power[k]=(a*a+b*b)*.25;
       if(k<lo||k>hi)noise[p++]=power[k];
       else {e+=power[k];if(power[k]>power[best])best=k}
+     }
+     if(view)for(let b=0;b<65;b++){
+      const pos=(j+1)*(59.6+b*.0125)/df,k=floor(pos);
+      view[b]+=power[k]+(pos-k)*(power[k+1]-power[k]);
      }
      let delta=0;
      if(best>lo&&best<hi)delta=peakOffset(log(sqrt(power[best-1])+1e-12),log(sqrt(power[best])+1e-12),log(sqrt(power[best+1])+1e-12));
@@ -215,6 +219,11 @@ window.ENFWorker=function(){
      const offset=k===0||k===800?0:peakOffset(log(score[k-1]+1e-15),log(score[k]+1e-15),log(score[k+1]+1e-15));
      return {hz:60+(k+offset-400)/1000,weight:sqrt(score[k]/(score[peaks[0]]+1e-15))}
     });
+    if(view&&((m+pass)%ceil(steps/121)===0||m+pass===steps-1)){
+     const high=max(...view,1e-24);
+     report.terrain.push(Array.from(view,v=>round(1000*log10(max(1e-5,v/high)))/100));
+     report.frameTimes.push(m+pass+4)
+    }
     frames.push({f,w,snr,cand})
    }
    if(!(m%8)||m+2>=steps)progress(sec===8?2:3,min(steps,m+2),steps)
@@ -268,7 +277,7 @@ window.ENFWorker=function(){
   for(let i=0;i<n;i++){c1[i+1]=c1[i]+r[i];c2[i+1]=c2[i]+r[i]*r[i]}
   fft();
   const real=F(N),imag=F(N);
-  function search(q,off,method){
+  function search(q,off,method,curves){
    const size=q.length,m=avg(q),sigma=sd(q);
    if(sigma<1e-9)return null;
    real.fill(0);imag.fill(0);
@@ -284,6 +293,10 @@ window.ENFWorker=function(){
     const mean=(c1[i+size]-c1[i])/size,variance=(c2[i+size]-c2[i])/size-mean*mean;
     real[i]=ok[i+size]-ok[i]>=.9*size&&variance>=1e-6?clamp(real[i]/(size*sqrt(variance)*sigma),-1,1):-1;
     if(real[i]>value){best=i;value=real[i]}
+   }
+   if(method<2)for(let j=0;j<=n-size;j+=300){
+    let pos=j;for(let b=j+1;b<min(j+300,n-size+1);b++)if(real[b]>real[pos])pos=b;
+    if(real[pos]>-1)curves[1-method].push([pos-off,real[pos]])
    }
    if(best<0)return null;
    let second=-1;
@@ -308,44 +321,25 @@ window.ENFWorker=function(){
   const start=med%1===.5&&floor(med)%2===0?floor(med):round(med);
   return {agree:group.length,level,margin,start,reason,mu}
  }
- function example(ref){
-  // Make a controlled, local audio signal from a valid reference interval, then run it through the WAV path.
-  let span=0,end=-1;
-  for(let i=0;i<ref.f.length;i++){
-   span=Number.isFinite(ref.f[i])?span+1:0;
-   if(span===480){end=i;break}
-  }
-  if(end<0)fail('這份參考檔沒有連續八分鐘紀錄可合成範例。');
-  const start=end-479,fs=8000,count=480*fs,buffer=new ArrayBuffer(44+count*2),v=new DataView(buffer);
-  const str=(k,s)=>{for(let c of s)v.setUint8(k++,c.charCodeAt(0))},s=(k,x)=>v.setUint16(k,x,true),u=(k,x)=>v.setUint32(k,x,true);
-  str(0,'RIFF');u(4,buffer.byteLength-8);str(8,'WAVEfmt ');u(16,16);s(20,1);s(22,1);u(24,fs);u(28,fs*2);s(32,2);s(34,16);str(36,'data');u(40,count*2);
-  let phase=0;
-  for(let i=0;i<count;i++){
-   let j=floor(i/fs)+start,a=ref.f[j],b=ref.f[min(j+1,end)];
-   phase=(phase+T*(a+(b-a)*(i%fs)/fs)/fs)%T;
-   v.setInt16(44+i*2,round(4900*sin(phase)+5100*sin(2*phase)+3700*sin(3*phase)+3100*sin(5*phase)),true)
-  }
-  return {buffer,known:date(ref.origin,start)}
- }
  async function analyze(message){
-  const {file,custom,reference,demo}=message;
+  const {file,custom,reference}=message;
   progress(0);
   const ref=custom?await customRef(custom):unpack(reference);
   const meta={origin:ref.origin,end:ref.end,coverage:ref.coverage};
   if(message.inspect)return meta;
-  if(!demo&&(!file||file.size>lim))fail('音檔上限為 200 MiB。');
-  const {buffer,known}=demo?example(ref):{buffer:await file.arrayBuffer()};
+  if(!file||file.size>lim)fail('音檔上限為 200 MiB。');
+  const buffer=await file.arrayBuffer();
   const audio=wav(buffer);
   if(audio.duration>ref.f.length)fail('錄音長於整份參考紀錄，請換用涵蓋錄音時段的參考檔。');
   progress(1);
   const {signal,peak,clips}=downsample(audio);
   progress(2);
-  const a=spectrum(signal,8),rows=all.map(i=>{
+  const charts={terrain:[],frameTimes:[],curves:[[],[]]};const a=spectrum(signal,8,charts),rows=all.map(i=>{
    const snr=10*log10(median(a.map(q=>q.snr[i]))+1e-15),std=sd(a.map(q=>q.f[i]))*1000;
    return {snr,std,usable:snr>=10&&std<=150}
   });
   const keep=all.filter(i=>rows[i].usable);
-  const res={...meta,duration:audio.duration,rate:audio.fs,channels:audio.channels,bits:audio.bits,rows,peak,clips,demo,known,ok:false};
+  const res={...charts,...meta,duration:audio.duration,rate:audio.fs,channels:audio.channels,bits:audio.bits,rows,peak,clips,ok:false};
   if(clips>=.01)return {...res,reason:"錄音破音率達 1%，請用失真較少的錄音。"};
   if(!keep.length)return {...res,reason:'六個諧波均未通過品質檢查。請改用靠近插電設備的錄音。'};
   const x=extract(a,keep);res.splice=splice(a);
@@ -357,7 +351,7 @@ window.ENFWorker=function(){
   const {search,filled}=matcher(ref.f,a.length),tracks=[];
   const todo=[hampel(x.fused),hampel(x.dp),y.fused,y.dp];
   for(let i=0;i<4;i++){
-   let v=search(todo[i],i<2?4:8,i);
+   let v=search(todo[i],i<2?4:8,i,charts.curves);
    if(v)tracks.push(v);
    progress(4,i+1,4)
   }
