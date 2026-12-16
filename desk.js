@@ -1,11 +1,15 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id),text=(id,s)=>$(id).textContent=s,show=(id,yes=true)=>$(id).hidden=!yes;
-const {key,snapshot,cloud}=document.documentElement.dataset,remote=cloud==='python',native=!!key||remote,linked=!!key||!!cloud;
+const {key,snapshot,cloud,liveRef}=document.documentElement.dataset,remote=cloud==='python',native=!!key||remote,linked=!!key||!!cloud;
+// Browser version: download the coil station's latest NPZ when the page opens; fall back to the built-in record.
+const liveURL=!linked&&/^https:\/\//.test(liveRef||'')?liveRef:'',liveMode=!!liveURL;
 let snap=snapshot?JSON.parse(snapshot.match(/../g).map(x=>String.fromCharCode(parseInt(x,16))).join('')):null;
 let hasDB=!!snap?.end;
 let custom=null,job=null,audioURL=null,result=null,startTime,raf,timer;
-let mainRef=linked?(snap||{}):{origin:'2026-12-11 11:16:46',end:'2026-12-13 11:26:40',coverage:.988333333};
+const builtinRef={origin:'2026-12-11 11:16:46',end:'2026-12-13 11:26:40',coverage:.988333333};
+let mainRef=linked?(snap||{}):builtinRef;
+let live=null,liveMeta=null,liveState=liveMode?'loading':'off',liveChecked=0,useBuiltin=false,pendingLive=null;
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toFixed(d):'—',stamp=s=>[Math.floor(s/60),Math.floor(s%60)].map(n=>String(n).padStart(2,'0')).join(':');
 const statusMessage=remote?'僅在你同意後上傳，單檔上限 50 MiB、最長 20 分鐘。':native?'音檔由這台電腦上的 Python 程式分析，不會送到外部伺服器。':'音檔只在這個瀏覽器內分析，不會上傳。';
 if(key){$('engine').lastChild.textContent='本機 App 版';show('advanced')}
@@ -22,14 +26,64 @@ text('privacyText',statusMessage);
 function ref(meta){
  text('from',meta.origin||'—');text('to',meta.end||'—');text('coverage',meta.end?fmt(meta.coverage*100,1)+'%':'—');
  const bad=meta.failed||meta.stale||!meta.end;
- text('refKind',custom?'自選紀錄':!linked?'內建紀錄':!hasDB?'尚未連線':meta.failed?'上次成功紀錄':meta.stale?'請檢查時段':'線圈站');
- text('refNote',custom?'目前使用自選 NPZ。':!linked?'內建歷史資料。其他日期請載入同期線圈檔。':!hasDB?'尚未取得線圈資料，無法比對。':meta.failed?'讀取失敗，保留上次有效資料。請確認錄音在上方時段內。':meta.stale?'紀錄超過 20 分鐘未更新或時間異常，請確認時段。':'每分鐘檢查一次。線圈站約每 10 分鐘更新一批。');
- show('reset',!!custom);text('reset',linked?'恢復線圈站':'恢復內建');
- show('syncPanel',linked&&!custom);
- if(linked&&!custom){
+ const onLive=liveMode&&!custom&&!useBuiltin&&!!live;
+ text('refKind',custom?'自選紀錄':liveMode?(onLive?'線圈站最新':liveState==='loading'?'讀取中':'內建紀錄'):!linked?'內建紀錄':!hasDB?'尚未連線':meta.failed?'上次成功紀錄':meta.stale?'請檢查時段':'線圈站');
+ text('refNote',custom?'目前使用自選 NPZ。':liveMode?liveNote(onLive):!linked?'內建歷史資料。其他日期請載入同期線圈檔。':!hasDB?'尚未取得線圈資料，無法比對。':meta.failed?'讀取失敗，保留上次有效資料。請確認錄音在上方時段內。':meta.stale?'紀錄超過 20 分鐘未更新或時間異常，請確認時段。':'每分鐘檢查一次。線圈站約每 10 分鐘更新一批。');
+ show('reset',!!custom);text('reset',linked?'恢復線圈站':liveMode&&live&&!useBuiltin?'恢復最新紀錄':'恢復內建');
+ if(liveMode){
+  show('source',!custom&&(!!live||useBuiltin));
+  text('source',useBuiltin?'改用線圈站最新紀錄':'改用內建紀錄（12/11–12/13）');
+ }
+ show('syncPanel',(linked||liveMode)&&!custom);
+ if(liveMode&&!custom){
+  const warn=liveState==='failed'||(onLive&&liveLag()>60);
+  $('syncState').dataset.warn=String(warn);
+  text('syncState',liveState==='loading'?'正在下載線圈站最新紀錄…':liveChecked?'最後檢查 '+clockText(liveChecked)+'（台灣）'+(liveState==='failed'?'，連線失敗':''):'連線失敗，請稍後重試');
+ }else if(linked&&!custom){
   $('syncState').dataset.warn=String(!!bad);
   text('syncState',meta.checked?'最後檢查 '+new Date(meta.checked*1000).toLocaleTimeString('zh-TW',{hour12:false,timeZone:'Asia/Taipei'})+'（台灣）':'等待檢查');
  }
+}
+function clockText(ms){return new Date(ms).toLocaleTimeString('zh-TW',{hour12:false,timeZone:'Asia/Taipei'})}
+// Minutes between the last second of the live record (Taiwan time) and now.
+function liveLag(){
+ const t=Date.parse((liveMeta?.end||'').replace(' ','T')+'+08:00');
+ return Number.isFinite(t)?Math.round((Date.now()-t)/60000):Infinity
+}
+function liveNote(onLive){
+ if(onLive){
+  const lag=liveLag();
+  if(lag>60)return '線圈站紀錄已約 '+(lag>=120?Math.round(lag/60)+' 小時':lag+' 分鐘')+'沒有更新，最近錄的音可能不在範圍內。'+(liveState==='failed'?'最近一次下載失敗，沿用先前載入的紀錄。':'');
+  return '開啟網頁時自動下載線圈站最新紀錄（最近約兩天），每 5 分鐘再檢查一次。'+(liveState==='failed'?'最近一次下載失敗，沿用先前載入的紀錄。':'')
+ }
+ if(useBuiltin&&live)return '目前使用內建歷史紀錄（固定時段）。';
+ if(liveState==='loading')return '正在下載線圈站最新紀錄，完成前先顯示內建紀錄的時段。';
+ return '暫時無法取得線圈站最新紀錄，先使用內建歷史資料。可稍後按「立即檢查」。'
+}
+async function refreshLive(){
+ if(!liveMode)return;
+ if(pendingLive)return pendingLive;
+ $('syncNow').disabled=true;
+ if(!live){liveState='loading';if(!custom)ref(mainRef)}
+ pendingLive=(async()=>{
+  const owner=new AbortController(),timeout=setTimeout(()=>owner.abort(),30000);
+  try{
+   const res=await fetch(liveURL,{cache:'no-store',signal:owner.signal});
+   if(!res.ok)throw Error('HTTP '+res.status);
+   const blob=await res.blob();
+   if(!blob.size||blob.size>16777216)throw Error('size');
+   const meta=await browser(owner,{custom:blob,inspect:true},()=>{});
+   live=blob;liveMeta=meta;liveState='ok'
+  }catch(e){
+   liveState='failed'
+  }finally{
+   clearTimeout(timeout);owner.abort();liveChecked=Date.now();
+   if(!useBuiltin&&live)mainRef=liveMeta;
+   if(!custom)ref(mainRef);
+   $('syncNow').disabled=false;pendingLive=null
+  }
+ })();
+ return pendingLive
 }
 let pendingSync;
 async function sync(force=false){
@@ -48,6 +102,13 @@ async function sync(force=false){
  await pendingSync;
 }
 ref(mainRef);
+if(liveMode){
+ $('syncNow').onclick=()=>refreshLive();
+ $('source').onclick=()=>{useBuiltin=!useBuiltin;mainRef=!useBuiltin&&live?liveMeta:builtinRef;ref(mainRef)};
+ setInterval(()=>{if(!job&&!document.hidden)refreshLive()},300000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!job&&Date.now()-liveChecked>120000)refreshLive()});
+ refreshLive();
+}
 if(linked){
  $('syncNow').onclick=()=>sync(true);
  setInterval(()=>sync(),60000);
@@ -171,6 +232,11 @@ async function run(file=null,inspect=null){
  }
  try{
   let selected=inspect||custom;
+  if(liveMode&&!selected&&!useBuiltin){
+   if(pendingLive)await pendingLive;
+   if(owner.signal.aborted)return;
+   selected=live
+  }
   if(linked&&!selected){
    await sync(false);
    if(owner.signal.aborted)return;
@@ -219,7 +285,7 @@ function report(r){
  }
  text('basis','選擇圖表查看本次錄音的分析數據。');window.setAnalysis(r);
  text('cut',r.splice?'頻率變化最明顯的位置在 '+stamp(r.splice.sec)+'。前後相差 '+fmt(r.splice.raw)+' mHz。自然起伏也可能造成落差，單靠這個位置無法判定剪接。':'這次沒有足夠的有效資料可判讀剪接。');
- if(linked)text('caution',[$('caution').textContent,'本次比對採用 '+r.origin+' 至 '+r.end+' 的紀錄。'].filter(Boolean).join(' '));
+ if(linked||liveMode)text('caution',[$('caution').textContent,'本次比對採用 '+r.origin+' 至 '+r.end+' 的紀錄。'].filter(Boolean).join(' '));
  const files=details('錄音與參考紀錄','處理時間 '+r.elapsed+' 秒。參考時段沿用線圈站的時間。');
  table(files,['項目','數值'],[['取樣率',r.rate+' Hz'],['聲道數',r.channels],['峰值',fmt(r.peak*100)+'% FS'],['破音率',fmt(r.clips*100,3)+'%'],['參考紀錄',r.origin+' 至 '+r.end],['有效比例',fmt(r.coverage*100,1)+'%'],['比對起點數',r.positions?.toLocaleString()||'—'],...(r.params?[['軌跡參數','諧波 '+r.params.harmonics+' 個，α '+r.params.alpha+'，λ '+r.params.lam+'，候選峰 '+r.params.topn+' 個']]:[])]);
  const bands=details('諧波檢查','訊噪比至少 10 dB，頻率標準差不超過 150 mHz，才列為可用。');

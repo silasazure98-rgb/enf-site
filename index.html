@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant-TW" data-cloud="" data-key="" data-snapshot=""><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="zh-Hant-TW" data-cloud="" data-key="" data-snapshot="" data-live-ref="https://raw.githubusercontent.com/silasazure98-rgb/enf-reference/main/enf_ref_live.npz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>弦外之音｜錄音時間鑑識</title><meta name="description" content="從錄音中的電網頻率推估錄音時間，檢查可能的剪接位置。請選擇 WAV 錄音。">
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="journey.css">
@@ -75,7 +75,7 @@
 <div class="divider"></div>
 <p id="refNote">這是固定的歷史紀錄。其他日期的錄音，請選擇涵蓋同一時段的線圈檔。</p>
 <div id="syncPanel" hidden><div id="syncState" role="status"></div><button class="link" id="syncNow">立即檢查</button></div><input type="file" id="npz" accept=".npz" hidden>
-<div class="buttons"><button id="change" class="outline">更換 NPZ</button><button id="reset" class="link" hidden>恢復內建</button></div></aside>
+<div class="buttons"><button id="change" class="outline">更換 NPZ</button><button id="reset" class="link" hidden>恢復內建</button><button id="source" class="link" hidden>改用內建紀錄</button></div></aside>
 </div>
 <p role="alert" id="warning"></p>
 <div id="record" hidden><div><svg><use href="#wave"/></svg><b id="filename"></b></div><audio id="player" controls hidden></audio><button class="link" id="clear">清除並重新選檔</button></div>
@@ -178,7 +178,7 @@
 <div><b>連續錄滿 8 分鐘</b><p>片段太短，容易對上其他時刻。滿 8 秒可以先檢查訊號。</p></div>
 <div><b>保留原本的環境聲</b><p>附近有插電設備時，較可能錄到電網訊號。降噪和濾波可能把它一起去掉。</p></div>
 <div><b>確認是同一座電網</b><p>這裡使用台灣本島的 60 Hz 電網紀錄。錄音與參考檔要來自同一電網。</p></div></div></section>
-<section id="help"><h2>常見問題</h2><div class="helpList" id="faq"><details><summary>手機錄音能用嗎？</summary><p>可以試。手機的降噪功能有時會濾掉低頻。盡量保留原音，若是 M4A，請先轉成 WAV。只改副檔名沒有用。</p></details><details><summary>為什麼今天錄的音找不到時間？</summary><p>先看錄音鑑識區的起迄時間。錄音和線圈紀錄必須涵蓋同一時段。用「更換 NPZ」載入當時的參考檔，沒有同期紀錄時，無法確認錄音日期。</p></details><details><summary>錄音一定要有八分鐘嗎？</summary><p>8 秒起可以檢查訊號，17 秒起可嘗試比對，29 秒起能檢查頻率落差。錄滿八分鐘有助於區分相似時段，仍要看訊號品質。</p></details><details><summary>上傳後誰能聽到我的錄音？</summary><p><span id="privacyHelp">瀏覽器版只在這個分頁讀取音檔。</span>本站不辨識談話內容。分析後可清除音檔和結果。下載的 JSON 含有檔名，分享前請先確認。</p></details><details><summary>為什麼要檢查六個頻率？</summary><p>台灣本島的電網頻率約為 60 Hz。當 60 Hz 很微弱時，120 或 180 Hz 等倍數處還可能留下訊號。<a href="#layers">看六個頻率</a></p></details><details><summary>四次比對都一樣，就能確定時間嗎？</summary><p>還要看其他時段會不會同樣相似，並確認平均頻率差有沒有超過 2 mHz。相關係數接近 1 只表示兩條曲線很像。<a href="#desk">錄音鑑識</a></p></details><details><summary>能確定錄音被剪接過嗎？</summary><p>單靠頻率落差無法判定。請回聽原檔並核對其他證據。</p></details></div></section>
+<section id="help"><h2>常見問題</h2><div class="helpList" id="faq"><details><summary>手機錄音能用嗎？</summary><p>可以試。手機的降噪功能有時會濾掉低頻。盡量保留原音，若是 M4A，請先轉成 WAV。只改副檔名沒有用。</p></details><details><summary>為什麼今天錄的音找不到時間？</summary><p>先看錄音鑑識區的起迄時間。網站開啟時會自動下載線圈站最近約兩天的紀錄，錄音和線圈紀錄必須涵蓋同一時段。剛錄好的音，要等線圈站下一批資料上傳（約 10 到 30 分鐘）後再按「立即檢查」。更早的錄音，用「更換 NPZ」載入當時的參考檔，沒有同期紀錄時，無法確認錄音日期。</p></details><details><summary>錄音一定要有八分鐘嗎？</summary><p>8 秒起可以檢查訊號，17 秒起可嘗試比對，29 秒起能檢查頻率落差。錄滿八分鐘有助於區分相似時段，仍要看訊號品質。</p></details><details><summary>上傳後誰能聽到我的錄音？</summary><p><span id="privacyHelp">瀏覽器版只在這個分頁讀取音檔。</span>本站不辨識談話內容。分析後可清除音檔和結果。下載的 JSON 含有檔名，分享前請先確認。</p></details><details><summary>為什麼要檢查六個頻率？</summary><p>台灣本島的電網頻率約為 60 Hz。當 60 Hz 很微弱時，120 或 180 Hz 等倍數處還可能留下訊號。<a href="#layers">看六個頻率</a></p></details><details><summary>四次比對都一樣，就能確定時間嗎？</summary><p>還要看其他時段會不會同樣相似，並確認平均頻率差有沒有超過 2 mHz。相關係數接近 1 只表示兩條曲線很像。<a href="#desk">錄音鑑識</a></p></details><details><summary>能確定錄音被剪接過嗎？</summary><p>單靠頻率落差無法判定。請回聽原檔並核對其他證據。</p></details></div></section>
 <div id="resources"><details id="glossary"><summary>名詞小辭典</summary><dl class="lexicon">
           <div><dt><a href="#earth">電網頻率 <small>ENF</small></a></dt><dd>交流電每秒變化的週期數。電網頻率的細微起伏，是這裡用來比對時間的訊號。</dd></div>
           <div><dt><a href="#layers">諧波 <small>Harmonic</small></a></dt><dd>頻率為基頻整數倍的成分。基頻為 60 Hz 時，第三諧波就在 180 Hz。</dd></div>
