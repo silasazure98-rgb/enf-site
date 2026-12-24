@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-Hant-TW" data-cloud="" data-key="" data-snapshot="" data-live-ref="https://raw.githubusercontent.com/silasazure98-rgb/enf-reference/main/enf_ref_live.npz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>弦外之音｜錄音時間鑑識</title><meta name="description" content="從錄音中的電網頻率推估錄音時間，檢查可能的剪接位置。請選擇 WAV 錄音。">
+<title>弦外之音｜錄音時間鑑識</title><meta name="description" content="從錄音中的電網頻率推估錄音時間，檢查可能的剪接位置。可直接讀取 WAV 與手機的 M4A 錄音。">
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="journey.css">
 
@@ -61,8 +61,8 @@
 <div class="grid" id="start">
 <section class="panel pick">
 <div class="top"><h2>選擇錄音</h2></div>
-<input type="file" id="wav" accept=".wav,audio/wav" hidden>
-<div id="cloudNotice" hidden><p>本次錄音會傳送至分析伺服器。分析完成、取消或逾時後清除暫存檔。請確認有權分享這段錄音。</p><label><input id="agreeUpload" type="checkbox"> 我同意將這份錄音上傳分析</label></div><button id="drop"><svg class="upload"><use href="#up"/></svg><strong>將 WAV 拖到這裡</strong><span class="sub">未壓縮 WAV，單檔上限 200 MiB</span><span class="primary">選擇音檔</span></button>
+<input type="file" id="wav" accept=".wav,.m4a,.aac,audio/wav,audio/mp4,audio/x-m4a,audio/aac" hidden>
+<div id="cloudNotice" hidden><p>本次錄音會傳送至分析伺服器。分析完成、取消或逾時後清除暫存檔。請確認有權分享這段錄音。</p><label><input id="agreeUpload" type="checkbox"> 我同意將這份錄音上傳分析</label></div><button id="drop"><svg class="upload"><use href="#up"/></svg><strong>將錄音檔拖到這裡</strong><span class="sub">WAV、M4A 或 AAC，單檔上限 200 MiB</span><span class="primary">選擇音檔</span></button>
 <div id="privacy"><svg><use href="#lock"/></svg><span id="privacyText">音檔只在這個瀏覽器內分析，不會上傳。</span></div>
 <details id="advanced" hidden><summary>進階參數</summary><div class="params">
 <label>諧波數<input type="number" id="harmonics" min="2" max="6" value="6"></label><label>能量突變懲罰 α<input type="number" id="alpha" min="0" max="20" value="3" step="0.5"></label><label>連續性懲罰 λ<input id="lambda" type="number" min="0" max="5000" step="10" value="50"></label><label>每幀候選峰數<input id="peaks" type="number" min="2" max="16" value="8"></label></div>
@@ -178,7 +178,7 @@
 <div><b>連續錄滿 8 分鐘</b><p>片段太短，容易對上其他時刻。滿 8 秒可以先檢查訊號。</p></div>
 <div><b>保留原本的環境聲</b><p>附近有插電設備時，較可能錄到電網訊號。降噪和濾波可能把它一起去掉。</p></div>
 <div><b>確認是同一座電網</b><p>這裡使用台灣本島的 60 Hz 電網紀錄。錄音與參考檔要來自同一電網。</p></div></div></section>
-<section id="help"><h2>常見問題</h2><div class="helpList" id="faq"><details><summary>手機錄音能用嗎？</summary><p>可以試。手機的降噪功能有時會濾掉低頻。盡量保留原音，若是 M4A，請先轉成 WAV。只改副檔名沒有用。</p></details><details><summary>為什麼今天錄的音找不到時間？</summary><p>先看錄音鑑識區的起迄時間。網站開啟時會自動下載線圈站最近約兩天的紀錄，錄音和線圈紀錄必須涵蓋同一時段。剛錄好的音，要等線圈站下一批資料上傳（約 10 到 30 分鐘）後再按「立即檢查」。更早的錄音，用「更換 NPZ」載入當時的參考檔，沒有同期紀錄時，無法確認錄音日期。</p></details><details><summary>錄音一定要有八分鐘嗎？</summary><p>8 秒起可以檢查訊號，17 秒起可嘗試比對，29 秒起能檢查頻率落差。錄滿八分鐘有助於區分相似時段，仍要看訊號品質。</p></details><details><summary>上傳後誰能聽到我的錄音？</summary><p><span id="privacyHelp">瀏覽器版只在這個分頁讀取音檔。</span>本站不辨識談話內容。分析後可清除音檔和結果。下載的 JSON 含有檔名，分享前請先確認。</p></details><details><summary>為什麼要檢查六個頻率？</summary><p>台灣本島的電網頻率約為 60 Hz。當 60 Hz 很微弱時，120 或 180 Hz 等倍數處還可能留下訊號。<a href="#layers">看六個頻率</a></p></details><details><summary>四次比對都一樣，就能確定時間嗎？</summary><p>還要看其他時段會不會同樣相似，並確認平均頻率差有沒有超過 2 mHz。相關係數接近 1 只表示兩條曲線很像。<a href="#desk">錄音鑑識</a></p></details><details><summary>能確定錄音被剪接過嗎？</summary><p>單靠頻率落差無法判定。請回聽原檔並核對其他證據。</p></details></div></section>
+<section id="help"><h2>常見問題</h2><div class="helpList" id="faq"><details><summary>手機錄音能用嗎？</summary><p>可以，M4A 和 AAC 檔可直接選取，不用先轉成 WAV。iPhone 的語音備忘錄請先按「分享」，選「儲存到檔案」，再回到這裡選檔。手機的降噪功能有時會濾掉低頻，錄音時請盡量關閉。</p></details><details><summary>為什麼今天錄的音找不到時間？</summary><p>先看錄音鑑識區的起迄時間。網站開啟時會自動下載線圈站最近約兩天的紀錄，錄音和線圈紀錄必須涵蓋同一時段。剛錄好的音，要等線圈站下一批資料上傳（約 10 到 30 分鐘）後再按「立即檢查」。更早的錄音，用「更換 NPZ」載入當時的參考檔，沒有同期紀錄時，無法確認錄音日期。</p></details><details><summary>錄音一定要有八分鐘嗎？</summary><p>8 秒起可以檢查訊號，17 秒起可嘗試比對，29 秒起能檢查頻率落差。錄滿八分鐘有助於區分相似時段，仍要看訊號品質。</p></details><details><summary>上傳後誰能聽到我的錄音？</summary><p><span id="privacyHelp">瀏覽器版只在這個分頁讀取音檔。</span>本站不辨識談話內容。分析後可清除音檔和結果。下載的 JSON 含有檔名，分享前請先確認。</p></details><details><summary>為什麼要檢查六個頻率？</summary><p>台灣本島的電網頻率約為 60 Hz。當 60 Hz 很微弱時，120 或 180 Hz 等倍數處還可能留下訊號。<a href="#layers">看六個頻率</a></p></details><details><summary>四次比對都一樣，就能確定時間嗎？</summary><p>還要看其他時段會不會同樣相似，並確認平均頻率差有沒有超過 2 mHz。相關係數接近 1 只表示兩條曲線很像。<a href="#desk">錄音鑑識</a></p></details><details><summary>能確定錄音被剪接過嗎？</summary><p>單靠頻率落差無法判定。請回聽原檔並核對其他證據。</p></details></div></section>
 <div id="resources"><details id="glossary"><summary>名詞小辭典</summary><dl class="lexicon">
           <div><dt><a href="#earth">電網頻率 <small>ENF</small></a></dt><dd>交流電每秒變化的週期數。電網頻率的細微起伏，是這裡用來比對時間的訊號。</dd></div>
           <div><dt><a href="#layers">諧波 <small>Harmonic</small></a></dt><dd>頻率為基頻整數倍的成分。基頻為 60 Hz 時，第三諧波就在 180 Hz。</dd></div>
@@ -226,4 +226,4 @@
 
 
 
-<script src="engine.js"></script><script src="desk.js"></script><script src="site-info.js"></script></body></html>
+<script src="engine.js"></script><script src="audio.js"></script><script src="desk.js"></script><script src="site-info.js"></script></body></html>

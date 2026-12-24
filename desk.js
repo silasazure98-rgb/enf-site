@@ -17,7 +17,7 @@ if(cloud){
  $('engine').lastChild.textContent=remote?'雲端 Python 版':'瀏覽器版';
  show('change',false);show('cloudNotice',remote);
  if(remote){
-  $('drop').querySelector('.sub').textContent='未壓縮 WAV，50 MiB 以內，最長 20 分鐘';
+  $('drop').querySelector('.sub').textContent='WAV、M4A 或 AAC，50 MiB 以內，最長 20 分鐘';
   text('privacyHelp','只有同意後才會傳送錄音至分析伺服器，完成、取消或逾時後清除暫存檔。');
  }
 }
@@ -212,16 +212,15 @@ async function python(owner,{file,custom},update){
 async function run(file=null,inspect=null){
  if(job)return;
  if(remote&&file&&!$('agreeUpload').checked){text('warning','請先勾選同意上傳，再選擇錄音。');$('wav').value='';return}
- if(remote&&file&&file.size>52428800){text('warning','雲端版請使用 50 MiB 以內的 WAV。');return}
+ if(remote&&file&&file.size>52428800){text('warning','雲端版請使用 50 MiB 以內的錄音。');return}
  if(remote&&file)$('agreeUpload').checked=false;
  if(cloud&&inspect)return;
- if(file&&(!/\.wav$/i.test(file.name)||!file.size||file.size>209715200)){text('warning','請選擇一份未超過 200 MiB 的 WAV 檔。');return}
+ if(file&&(!window.ENFAudio.accepts(file.name)||!file.size||file.size>209715200)){text('warning','請選擇一份未超過 200 MiB 的 WAV、M4A 或 AAC 錄音。');$('wav').value='';return}
  if(inspect&&(!/\.npz$/i.test(inspect.name)||!inspect.size||inspect.size>16777216)){text('warning','請選擇一份未超過 16 MiB 的 NPZ 檔。');return}
  if(native&&!inspect)for(const el of document.querySelectorAll('.params input'))if(!el.value||!el.checkValidity()){$('advanced').open=true;el.required=true;el.reportValidity();return}
  clear();const owner=job=new AbortController();startTime=performance.now();
  show('start',false);show('busy');show('record',!inspect);$('clear').hidden=true;
  text('filename',file?.name||'');
- if(file){audioURL=URL.createObjectURL(file);$('player').src=audioURL;show('player')}
  const update=state=>{if(job===owner)stage(state,inspect)};
  update({stage:0});clock(startTime);
  const elapsed=()=>text('elapsed','已用時間　'+stamp((performance.now()-startTime)/1000));
@@ -231,7 +230,14 @@ async function run(file=null,inspect=null){
   if($('intro').getBoundingClientRect().top<innerHeight*.32)anchor=$('intro').getBoundingClientRect().top
  }
  try{
-  let selected=inspect||custom;
+  let selected=inspect||custom,source=null;
+  if(file){
+   const opened=await window.ENFAudio.open(file,owner.signal,share=>{if(job===owner)text('status','正在讀取 M4A 錄音　'+Math.round(share*100)+'%')});
+   if(job!==owner)return;
+   source=opened.source;audioURL=URL.createObjectURL(opened.playable?file:opened.file);file=opened.file;
+   $('player').src=audioURL;show('player');
+   if(remote&&file.size>52428800)throw Error('雲端版的錄音最長 20 分鐘，請剪短後再試。')
+  }
   if(liveMode&&!selected&&!useBuiltin){
    if(pendingLive)await pendingLive;
    if(owner.signal.aborted)return;
@@ -251,7 +257,7 @@ async function run(file=null,inspect=null){
   if(job!==owner)return;
   remember();halt();
   if(inspect){custom=inspect;clear();ref(r);return}
-  result=r;r.elapsed=+(0.001*(performance.now()-startTime)).toFixed(2);$('player').pause();report(r)
+  result=r;r.source=source;r.elapsed=+(0.001*(performance.now()-startTime)).toFixed(2);$('player').pause();report(r)
  }catch(e){
   if(job!==owner&&job!==null)return;
   if(owner.signal.aborted&&job!==owner&&!result)return;
@@ -293,7 +299,7 @@ function report(r){
  if(linked||liveMode)text('caution',[$('caution').textContent,'本次比對採用 '+r.origin+' 至 '+r.end+' 的紀錄。'].filter(Boolean).join(' '));
  stamps($('answer'));stamps($('caution'));
  const files=details('錄音與參考紀錄','處理時間 '+r.elapsed+' 秒。參考時段沿用線圈站的時間。');
- table(files,['項目','數值'],[['取樣率',r.rate+' Hz'],['聲道數',r.channels],['峰值',fmt(r.peak*100)+'% FS'],['破音率',fmt(r.clips*100,3)+'%'],['參考紀錄',r.origin+' 至 '+r.end],['有效比例',fmt(r.coverage*100,1)+'%'],['比對起點數',r.positions?r.positions.toLocaleString():'未進行比對'],...(r.params?[['軌跡參數','諧波 '+r.params.harmonics+' 個，α '+r.params.alpha+'，λ '+r.params.lam+'，候選峰 '+r.params.topn+' 個']]:[])]);
+ table(files,['項目','數值'],[['取樣率',r.rate+' Hz'+(r.source?`，由${r.source.format==='無損 M4A'?'':' '}${r.source.format} 轉換`:'')],['聲道數',r.source?.channels||r.channels],['峰值',fmt(r.peak*100)+'% FS'],['破音率',fmt(r.clips*100,3)+'%'],['參考紀錄',r.origin+' 至 '+r.end],['有效比例',fmt(r.coverage*100,1)+'%'],['比對起點數',r.positions?r.positions.toLocaleString():'未進行比對'],...(r.params?[['軌跡參數','諧波 '+r.params.harmonics+' 個，α '+r.params.alpha+'，λ '+r.params.lam+'，候選峰 '+r.params.topn+' 個']]:[])]);
  const bands=details('諧波檢查','訊噪比至少 10 dB，頻率標準差不超過 150 mHz，才列為可用。');
  table(bands,['頻率','訊噪比','頻率標準差','判定'],r.rows.map((q,i)=>[(i+1)*60+' Hz',fmt(q.snr,1)+' dB',fmt(q.std,1)+' mHz',q.usable?'可用':'未通過']));
  if(tracks.length){
@@ -319,13 +325,13 @@ $('print').onclick=()=>window.print();
 $('clear').onclick=$('restart').onclick=$('cancel').onclick=()=>{clear();$('desk').scrollIntoView();$('drop').focus({preventScroll:true})};
 $('change').onclick=()=>$('npz').click();$('reset').onclick=()=>{custom=null;ref(mainRef)};
 $('drop').onclick=()=>$('wav').click();
-if(matchMedia('(hover:none) and (pointer:coarse)').matches)$('drop').querySelector('strong').textContent='選擇 WAV 錄音';
+if(matchMedia('(hover:none) and (pointer:coarse)').matches)$('drop').querySelector('strong').textContent='選擇錄音檔';
 $('wav').onchange=e=>{if(e.target.files[0])run(e.target.files[0])};
 $('npz').onchange=e=>{if(e.target.files[0])run(null,e.target.files[0])};
 for(const event of ['dragover','drop'])window.addEventListener(event,e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault()});
 $('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};
 $('drop').ondragleave=()=>$('drop').classList.remove('over');
-$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');if(e.dataTransfer.files.length!==1)text('warning','請一次選擇一份 WAV。');else run(e.dataTransfer.files[0])};
+$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');if(e.dataTransfer.files.length!==1)text('warning','請一次選擇一份錄音。');else run(e.dataTransfer.files[0])};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)$('player').pause()});
 window.addEventListener('pagehide',e=>{if(!e.persisted||job)clear()});
 function jump(){const id=location.hash.slice(1);if(['glossary','sources'].includes(id)){$(id).open=true;$(id).scrollIntoView()}}
