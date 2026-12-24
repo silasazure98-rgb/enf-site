@@ -260,6 +260,87 @@ window.ENFWorker=function(){
   }
   return best
  }
+ // Fill gaps of up to 10 s by linear interpolation; longer gaps stay missing.
+ function fillGaps(f){
+  const out=Float64Array.from(f);let last=-1;
+  for(let i=0;i<f.length;i++)if(Number.isFinite(f[i])){
+   const gap=i-last-1;
+   if(last>=0&&gap>0&&gap<=10)for(let j=last+1;j<i;j++)out[j]=f[last]+(f[i]-f[last])*(j-last)/(i-last);
+   last=i
+  }
+  return out
+ }
+ // Share of start positions whose reference window is at least 90 % valid.
+ function comparable(ref,len){
+  const ok=new Uint32Array(ref.length+1);let hits=0;
+  for(let i=0;i<ref.length;i++)ok[i+1]=ok[i]+(Number.isFinite(ref[i])?1:0);
+  for(let i=0;i<=ref.length-len;i++)if(ok[i+len]-ok[i]>=.9*len)hits++;
+  return ref.length>=len?hits/(ref.length-len+1):0
+ }
+ // Reference-guided matching: lay the coil curve on the recording's spectrogram at every
+ // candidate start and add up the harmonic energy along it. No frequency track is needed.
+ function guided(x,ref,passed){
+  const dur=floor(x.length/rate),need=max(dur>=560?1:1.25,passed?0:2),out={ok:false,need};
+  if(dur<120)return {...out,reason:'錄音不足 2 分鐘，沒有使用參考引導比對。'};
+  const win=32*rate,hop=4*rate,N=2**ceil(Math.log2(win*4)),df=rate/N,G=301;
+  const {r,im,fft}=plan(N),w=Float64Array.from({length:win},(_,i)=>.5-.5*cos(T*i/(win-1)));
+  const steps=floor((x.length-win)/hop)+1;
+  const bands=range(6,j=>{
+   const k=j+1,lo=ceil((60*k-3)/df-1e-9),hi=ceil((60*k+3)/df-1e-9)-1,quiet=[];
+   for(let i=lo;i<=hi;i++)if(abs(i*df-60*k)>.4*k)quiet.push(i);
+   return {k,quiet,map:Float64Array.from({length:G},(_,i)=>(60*k+k*(i*.002-.3))/df),D:new Float32Array(steps*G)}
+  });
+  const top=N/2+1,power=F(top);
+  for(let m=0;m<steps;m+=2){
+   r.fill(0);im.fill(0);
+   for(let i=0;i<win;i++)r[i]=x[m*hop+i]*w[i];
+   if(m+1<steps)for(let i=0;i<win;i++)im[i]=x[(m+1)*hop+i]*w[i];
+   fft();
+   for(let pass=0;pass<2&&m+pass<steps;pass++)for(const {quiet,map,D} of bands){
+    for(let k=quiet[0];k<=quiet[quiet.length-1]+1;k++){
+     const a=pass?im[k]+im[N-k]:r[k]+r[N-k],b=pass?r[N-k]-r[k]:im[k]-im[N-k];
+     power[k]=(a*a+b*b)*.25
+    }
+    const floorLevel=median(quiet.map(i=>power[i]))+1e-20,row=(m+pass)*G;
+    for(let i=0;i<G;i++){const p=floor(map[i]),a=map[i]-p;D[row+i]=log(1+min(1000,(power[p]+(power[p+1]-power[p])*a)/floorLevel))}
+   }
+   if(!(m%8)||m+2>=steps)progress(5,min(steps,m+2),steps)
+  }
+  const image=F(steps*G);
+  for(const {D} of bands)for(let i=0;i<G;i++){
+   let mean=0;for(let t=0;t<steps;t++)mean+=D[t*G+i];
+   mean/=steps;for(let t=0;t<steps;t++)image[t*G+i]+=D[t*G+i]-mean
+  }
+  const h=range(32,i=>(.5-.5*cos(T*(i+1)/33))**2),full=h.reduce((a,b)=>a+b,0),n=ref.length,smooth=F(n);
+  for(let i=0;i<n;i++){
+   let a=0,b=0;
+   for(let j=max(0,i-16);j<=min(n-1,i+15);j++)if(ref[j]===ref[j]){const v=h[i+15-j];a+=v*(ref[j]-60);b+=v}
+   smooth[i]=b>.7*full?a/b:NaN
+  }
+  const size=n-(16+16+4*(steps-1));
+  if(size<=3600)return {...out,reason:'參考資料可比對的範圍不到 1 小時，沒有使用參考引導比對。'};
+  const total=F(size),count=new Uint16Array(size);
+  for(let t=0;t<steps;t++){
+   const row=t*G,shift=16+4*t;
+   for(let i=0;i<size;i++){
+    const v=smooth[i+shift];if(v!==v)continue;
+    const p=min(G-1.001,max(0,(v+.3)/.002)),j=p|0,a=p-j;
+    total[i]+=image[row+j]*(1-a)+image[row+j+1]*a;count[i]++
+   }
+  }
+  let best=-1,valid=0;
+  for(let i=0;i<size;i++){
+   total[i]=count[i]>=.9*steps?total[i]/count[i]:NaN;
+   if(total[i]===total[i]){valid++;if(best<0||total[i]>total[best])best=i}
+  }
+  const other=i=>(i<best-dur-600||i>=best+dur+600)&&total[i]===total[i];
+  let rest=0,mean=0,vari=0,next=-Infinity;
+  for(let i=0;i<size;i++)if(other(i)){rest++;mean+=total[i];next=max(next,total[i])}
+  if(valid<=3600||rest<=3600)return {...out,reason:'參考資料可比對的範圍不到 1 小時，沒有使用參考引導比對。'};
+  mean/=rest;for(let i=0;i<size;i++)if(other(i))vari+=(total[i]-mean)**2;
+  const s=sqrt(vari/rest),z=(total[best]-mean)/s,u=(next-mean)/s;
+  return {...out,ok:z-u>=need,sec:best,z,u,gap:z-u,positions:valid}
+ }
  function matcher(ref,len){
   const n=ref.length,N=2**ceil(Math.log2(n+len+16)),{r,im,fft}=plan(N);
   const ok=new Uint32Array(n+1),c1=F(n+1),c2=F(n+1);
@@ -321,6 +402,22 @@ window.ENFWorker=function(){
   const start=med%1===.5&&floor(med)%2===0?floor(med):round(med);
   return {agree:group.length,level,margin,start,reason,mu}
  }
+ // Report when either method reaches its own threshold; reject when both do but disagree by over 10 s.
+ function combine(res,rg,origin,share){
+  res.guided={...rg,time:rg.sec===undefined?undefined:date(origin,rg.sec)};
+  if(share<.5){
+   res.ok=false;res.gappy=true;res.guided.ok=false;delete res.time;delete res.overlay;
+   res.reason='參考資料缺漏太多，只有 '+round(share*100)+'% 的起點可以比對（至少需要 50%），請先確認線圈紀錄是否完整。';
+   return res
+  }
+  if(res.ok&&rg.ok){
+   const apart=abs(parseTime(res.time)-parseTime(res.guided.time))/1000;
+   if(apart<=10)res.by='both';
+   else{res.ok=false;res.conflict=true;delete res.time;delete res.overlay;res.reason='兩種比對方法指向不同時刻，相差 '+(apart/60).toFixed(1)+' 分鐘。'}
+  }else if(res.ok)res.by='tracks';
+  else if(rg.ok){res.ok=true;res.by='guided';res.time=res.guided.time;res.trackReason=res.reason;delete res.reason}
+  return res
+ }
  async function analyze(message){
   const {file,custom,reference}=message;
   progress(0);
@@ -341,21 +438,21 @@ window.ENFWorker=function(){
   const keep=all.filter(i=>rows[i].usable);
   const res={...charts,...meta,duration:audio.duration,rate:audio.fs,channels:audio.channels,bits:audio.bits,rows,peak,clips,ok:false};
   if(clips>=.01)return {...res,reason:"錄音破音率達 1%，請用失真較少的錄音。"};
-  if(!keep.length)return {...res,reason:'六個諧波均未通過品質檢查。請改用靠近插電設備的錄音。'};
+  const filledRef=fillGaps(ref.f),share=comparable(filledRef,a.length);
+  if(!keep.length)return combine({...res,reason:'六個諧波均未通過品質檢查。請改用靠近插電設備的錄音。'},guided(signal,filledRef,false),ref.origin,share);
   const x=extract(a,keep);res.splice=splice(a);
   if(audio.duration<17)return {...res,reason:'錄音不足 17 秒，16 秒視窗無法取得兩個時間點。僅顯示諧波體檢。'};
   if(a.length>ref.f.length-10)return {...res,reason:'參考序列太短，請換用較長的參考資料。'};
   progress(3);
   const y=extract(spectrum(signal,16),keep);
   progress(4,0,4);
-  const {search,filled}=matcher(ref.f,a.length),tracks=[];
+  const {search,filled}=matcher(filledRef,a.length),tracks=[];
   const todo=[hampel(x.fused),hampel(x.dp),y.fused,y.dp];
   for(let i=0;i<4;i++){
    let v=search(todo[i],i<2?4:8,i,charts.curves);
    if(v)tracks.push(v);
    progress(4,i+1,4)
   }
-  progress(5);
   const verdict=decide(tracks,a.length+7);
   const {start,reason}=verdict;
   Object.assign(res,verdict,{tracks:tracks.map(t=>({...t,time:date(ref.origin,t.sec)}))});
@@ -368,7 +465,7 @@ window.ENFWorker=function(){
    })
   }else if(!reason)res.reason='推估時間跨出參考資料範圍。';
   delete res.start;
-  return res
+  return combine(res,guided(signal,filledRef,true),ref.origin,share)
  }
  onmessage=async({data})=>{
   try{postMessage({result:await analyze(data)})}

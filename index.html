@@ -163,7 +163,7 @@
         <div class="copy" data-stop="match">
           <p class="folio">原理示意 · 最佳比對</p>
           <h2>如何核對四次比對？</h2>
-          <p>我們用兩種方法，各自檢查 8 秒和 16 秒的片段。若候選時間分散，或與線圈紀錄的平均頻率差太大，就不能確認起點。</p>
+          <p>我們用兩種方法，各自檢查 8 秒和 16 秒的片段。若候選時間分散，或與線圈紀錄的平均頻率差太大，就改看參考引導比對。兩邊都未達門檻時，不回報起點。</p>
           <div class="tools"><a class="sceneLink" href="#desk">回到錄音鑑識</a><small>教學畫面</small></div>
         </div>
         <div class="navigator">
@@ -186,6 +186,7 @@
           <div><dt><a href="#coil">參考資料庫 <small>Reference</small></a></dt><dd>線圈站依時間排列的頻率紀錄。本站每秒一筆，用來逐秒尋找可能的錄音起點。</dd></div>
           <div><dt><a href="#extraction">時間視窗 <small>Window</small></a></dt><dd>每次取來估算頻率的一小段錄音。本站用 8 秒和 16 秒兩種長度，每秒往前移一次。</dd></div>
           <div><dt><a href="#extraction">四軌比對 <small>4 tracks</small></a></dt><dd>兩種視窗各用加權中位數和動態規劃提取頻率，得到四個估計，檢查起點是否相符。</dd></div>
+          <div><dt><a href="#match">參考引導比對 <small>Reference-guided</small></a></dt><dd>把線圈紀錄直接疊到錄音的頻譜上，累加六個諧波的能量，找出分數最高的起點。訊號較弱的錄音也能使用。</dd></div>
           <div><dt><a href="#match">相關係數 <small>r</small></a></dt><dd>介於 −1 和 1 之間。愈接近 1，兩條曲線愈傾向同步升降。這個數值不代表正確機率。</dd></div>
           <div><dt><a href="#desk">毫赫茲 <small>mHz</small></a></dt><dd>千分之一赫茲。若頻率從 60.000 Hz 升到 60.020 Hz，差值就是 20 mHz。</dd></div>
         </dl></details></div><section id="project"><h2 class="deskTitle">關於我們</h2>

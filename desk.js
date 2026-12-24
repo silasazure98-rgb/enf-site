@@ -173,7 +173,7 @@ function clear(){
  for(const id of ['filename','answer','why','caution','cut','basis','warning'])text(id,'');
  $('wav').value='';$('npz').value=''
 }
-const steps=native?['讀取錄音與線圈紀錄','檢查錄音品質','比較各頻帶的訊號','追蹤頻率與檢查接點','搜尋相符的時段','整理鑑識報告']:['讀取錄音與線圈紀錄','調整取樣率','分析 8 秒片段','分析 16 秒片段','搜尋相符的時段','核對四個結果'];
+const steps=native?['讀取錄音與線圈紀錄','檢查錄音品質','比較各頻帶的訊號','追蹤頻率與檢查接點','搜尋相符的時段','整理鑑識報告']:['讀取錄音與線圈紀錄','調整取樣率','分析 8 秒片段','分析 16 秒片段','搜尋相符的時段','參考引導比對'];
 function stage({stage:i,done,total},inspect){
  text('task',inspect?'讀取線圈紀錄':steps[i]);
  text('status',inspect?'檢查起始時間和每秒的頻率。':'步驟 '+(i+1)+' / 6'+(total&&i>1?'　'+done+' / '+total+(i===4?' 條軌跡':' 幀'):''));
@@ -277,8 +277,8 @@ function report(r){
  text('badge',r.ok?'找到相符時段':'無法確認錄音時間');$('badge').className=r.ok?'good':'bad';
  text('answer',r.ok?'推估起點　'+r.time:'沒有足夠依據回報時間');
  if(linked&&!custom)sync();
- const rejected=Number.isFinite(r.level)&&r.level>2&&r.agree>=2?'四次比對中有 '+r.agree+' 次指向相近的時間，但平均頻率至少相差 '+fmt(r.level)+' mHz，超過 2 mHz 的上限。':r.reason;
- text('why',r.ok?(r.agree===4&&r.tracks.every(q=>q.time===r.time)?'四次比對都指向同一秒。':'四次比對中有 '+r.agree+' 次指向相近的時間。')+'請再核對原始錄音和線圈站時鐘。':rejected||'請確認線圈紀錄涵蓋錄音時段。');
+ const g=r.guided||{},rejected=!r.gappy&&!r.conflict&&Number.isFinite(r.level)&&r.level>2&&r.agree>=2?'四次比對中有 '+r.agree+' 次指向相近的時間，但平均頻率至少相差 '+fmt(r.level)+' mHz，超過 2 mHz 的上限。':r.reason;
+ text('why',r.ok?(r.by==='guided'?'錄音中的電網訊號較弱，四次比對無法確認時間。改用參考引導比對後，這個起點的分數明顯高於其他時段。':(r.agree===4&&r.tracks.every(q=>q.time===r.time)?'四次比對都指向同一秒。':'四次比對中有 '+r.agree+' 次指向相近的時間。')+(r.by==='both'?'參考引導比對的結果相符。':''))+'請再核對原始錄音和線圈站時鐘。':rejected||'請確認線圈紀錄涵蓋錄音時段。');
  text('caution',[r.duration<480?'錄音不足八分鐘，短片段較容易誤配。':'',r.clips>=.001?'錄音有破音，請留意訊號失真。':''].join(' ').trim());
  for(const [k,v] of [['錄音長度',stamp(r.duration)],['可用諧波',passed+' / '+r.rows.length],['一致的比對結果',tracks.length?r.agree+' / 4':'—'],['最小平均頻率差',Number.isFinite(r.level)?fmt(r.level,3)+' mHz':'—']]){
   let div=node($('metrics'),'div');node(div,'span',k);node(div,'b',v)
@@ -294,6 +294,10 @@ function report(r){
   const votes=details('四次比對的候選時間','兩種方法分別檢查 8 秒和 16 秒片段。相關係數越接近 1，兩條曲線的起伏越相似，不能當作準確率。');
   table(votes,['方法','片段','候選起點','相關係數 r','與次佳差距','平均頻率差'],tracks.map(q=>[q.method%2?'動態規劃':'加權中位數',q.method<2?'8 秒':'16 秒',q.time,fmt(q.r,4),fmt(q.margin,4),fmt(q.level,3)+' mHz']))
  }
+ if(g.gap!==undefined){
+  const lead=details('參考引導比對','把線圈紀錄疊到錄音的頻譜上，累加六個諧波的能量，再和其他時段比較。訊號較弱時也能使用。');
+  table(lead,['候選起點','最佳分數 z','次佳分數 z','差距','需要的差距','判定'],[[g.time,fmt(g.z),fmt(g.u),fmt(g.gap),fmt(g.need),g.ok?'達到門檻':'未達門檻']])
+ }else if(g.reason)details('參考引導比對',g.reason);
  for(const [name,label,caption] of [['search','全部時段的比對分數','每五分鐘保留最高分，供檢視其他可能的時段。'],['track','錄音中的頻率變化','比較各方法追蹤到的電網頻率。'],['weights','各諧波的權重','權重越高，該頻帶在這一秒的影響越大。'],['splice','剪接線索圖','圖上的高點只代表頻率落差，仍須回聽確認。']]){
   if(!r.images?.[name])continue;
   const d=details(label,caption),img=node(node(d,'figure'),'img');img.alt=label;img.src='data:image/png;base64,'+r.images[name]

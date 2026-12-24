@@ -299,7 +299,7 @@ window.setAnalysis=r=>{
  if(T.length===1){d.terrain=[T[0],T[0]];d.frameTimes=[times[0],times[0]]}
  const valid=[T.length,peaks.length===2&&peaks.every(p=>p.envelope.length),ov.length,rows.length];
  tabs.forEach((b,i)=>b.disabled=!valid[i]);
- $('missing').textContent=[!valid[1]?'沒有足夠的有效搜尋資料。':'',!valid[2]?'無法確認對應時段，未繪製疊圖。':''].join(' ');
+ $('missing').textContent=r.by==='guided'&&(!valid[1]||!valid[2])?'這次由參考引導比對定位，沒有繪製'+(valid[1]?'':'全段搜尋和')+'軌跡疊圖。':[!valid[1]?'沒有足夠的有效搜尋資料。':'',!valid[2]?'無法確認對應時段，未繪製疊圖。':''].join(' ');
  mode=valid.findIndex(Boolean);is3=true;switchPlot(true);
 };
 })();
