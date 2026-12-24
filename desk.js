@@ -261,14 +261,19 @@ async function run(file=null,inspect=null){
  }
 }
 const node=(parent,name,str)=>{const el=document.createElement(name);if(str!==undefined)el.textContent=str;parent.append(el);return el};
+// Keep each date and time on one line when the text wraps.
+function stamps(e){
+ const parts=e.textContent.split(/(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})/);
+ if(parts.length>1)e.replaceChildren(...parts.map((s,i)=>{if(i%2===0)return s;const q=document.createElement('span');q.className='stamp';q.textContent=s;return q}))
+}
 function details(title,lead){
  const d=node($('sections'),'details');node(d,'summary',title);if(lead)node(d,'p',lead);return d
 }
 function table(d,heads,rows){
  const box=node(d,'div');box.className='scroll';box.tabIndex=0;
- const tab=node(box,'table'),head=node(node(tab,'thead'),'tr');
+ const tab=node(box,'table'),head=node(node(tab,'thead'),'tr');if(heads.length>4)tab.className='cards';
  heads.forEach(t=>node(head,'th',t));const body=node(tab,'tbody');
- for(const row of rows){let tr=node(body,'tr');for(const val of row)node(tr,'td',val)}
+ for(const row of rows){let tr=node(body,'tr');row.forEach((val,i)=>{const cell=node(tr,'td',val);cell.dataset.label=heads[i];stamps(cell)})}
 }
 function report(r){
  show('clear');show('report');
@@ -286,8 +291,9 @@ function report(r){
  text('basis','選擇圖表查看本次錄音的分析數據。');window.setAnalysis(r);
  text('cut',r.splice?'頻率變化最明顯的位置在 '+stamp(r.splice.sec)+'。前後相差 '+fmt(r.splice.raw)+' mHz。自然起伏也可能造成落差，單靠這個位置無法判定剪接。':'這次沒有足夠的有效資料可判讀剪接。');
  if(linked||liveMode)text('caution',[$('caution').textContent,'本次比對採用 '+r.origin+' 至 '+r.end+' 的紀錄。'].filter(Boolean).join(' '));
+ stamps($('answer'));stamps($('caution'));
  const files=details('錄音與參考紀錄','處理時間 '+r.elapsed+' 秒。參考時段沿用線圈站的時間。');
- table(files,['項目','數值'],[['取樣率',r.rate+' Hz'],['聲道數',r.channels],['峰值',fmt(r.peak*100)+'% FS'],['破音率',fmt(r.clips*100,3)+'%'],['參考紀錄',r.origin+' 至 '+r.end],['有效比例',fmt(r.coverage*100,1)+'%'],['比對起點數',r.positions?.toLocaleString()||'—'],...(r.params?[['軌跡參數','諧波 '+r.params.harmonics+' 個，α '+r.params.alpha+'，λ '+r.params.lam+'，候選峰 '+r.params.topn+' 個']]:[])]);
+ table(files,['項目','數值'],[['取樣率',r.rate+' Hz'],['聲道數',r.channels],['峰值',fmt(r.peak*100)+'% FS'],['破音率',fmt(r.clips*100,3)+'%'],['參考紀錄',r.origin+' 至 '+r.end],['有效比例',fmt(r.coverage*100,1)+'%'],['比對起點數',r.positions?r.positions.toLocaleString():'未進行比對'],...(r.params?[['軌跡參數','諧波 '+r.params.harmonics+' 個，α '+r.params.alpha+'，λ '+r.params.lam+'，候選峰 '+r.params.topn+' 個']]:[])]);
  const bands=details('諧波檢查','訊噪比至少 10 dB，頻率標準差不超過 150 mHz，才列為可用。');
  table(bands,['頻率','訊噪比','頻率標準差','判定'],r.rows.map((q,i)=>[(i+1)*60+' Hz',fmt(q.snr,1)+' dB',fmt(q.std,1)+' mHz',q.usable?'可用':'未通過']));
  if(tracks.length){
@@ -313,6 +319,7 @@ $('print').onclick=()=>window.print();
 $('clear').onclick=$('restart').onclick=$('cancel').onclick=()=>{clear();$('desk').scrollIntoView();$('drop').focus({preventScroll:true})};
 $('change').onclick=()=>$('npz').click();$('reset').onclick=()=>{custom=null;ref(mainRef)};
 $('drop').onclick=()=>$('wav').click();
+if(matchMedia('(hover:none) and (pointer:coarse)').matches)$('drop').querySelector('strong').textContent='選擇 WAV 錄音';
 $('wav').onchange=e=>{if(e.target.files[0])run(e.target.files[0])};
 $('npz').onchange=e=>{if(e.target.files[0])run(null,e.target.files[0])};
 for(const event of ['dragover','drop'])window.addEventListener(event,e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault()});

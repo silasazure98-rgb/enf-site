@@ -78,6 +78,22 @@ html,body{background:#091624}.utilityDesk{background:#091624;color:#edf4fb}
 #insights .mode{gap:3px}
 #insights .mode button[aria-pressed=true]{background:#253f59}
 #insights .tabs button:disabled{opacity:.62}
-#insights #graph.three{touch-action:pan-y}#insights #graph.three canvas{touch-action:none}
+#insights #graph.three{touch-action:pan-y}#insights #graph.three canvas{touch-action:pan-y}
 #insights .options{gap:10px}
 @media print{#insights .mode,#hint{display:none!important}#insights #graph{background:#101e30!important;print-color-adjust:exact}}
+.stamp{white-space:nowrap}#sections th,#sections td{text-align:left}
+.lexicon dd{font-family:inherit;letter-spacing:normal}
+@media(max-width:760px),(hover:none) and (pointer:coarse){
+ .utilityDesk .link,.utilityDesk footer a{display:inline-flex;align-items:center;min-height:44px}
+ .utilityDesk .link[hidden]{display:none}
+}
+@media screen and (max-width:560px){
+ #resources .lexicon{display:block}.lexicon div{display:block}.lexicon dt{margin-bottom:4px}
+ #sections table{white-space:normal;font-size:.85rem}#sections th,#sections td{padding:10px 7px}
+ #sections th:first-child,#sections td:first-child{white-space:nowrap}
+ #sections .cards,#sections .cards tbody{display:block}#sections .cards thead{display:none}
+ #sections .cards tr{display:grid;grid-template-columns:1fr 1fr;gap:9px 14px;padding:13px 0;border-bottom:1px solid #2d4256}
+ #sections .cards td{padding:0;border:0}
+ #sections .cards td:before{content:attr(data-label);display:block;color:var(--muted);font-size:.78rem}
+}
+@media(max-width:450px){#bands{display:grid;grid-template-columns:repeat(3,1fr);width:100%;max-width:300px}#bands button{width:100%;white-space:nowrap}}

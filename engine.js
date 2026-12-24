@@ -270,12 +270,12 @@ window.ENFWorker=function(){
   }
   return out
  }
- // Share of start positions whose reference window is at least 90 % valid.
+ // Number and share of start positions whose reference window is at least 90 % valid.
  function comparable(ref,len){
   const ok=new Uint32Array(ref.length+1);let hits=0;
   for(let i=0;i<ref.length;i++)ok[i+1]=ok[i]+(Number.isFinite(ref[i])?1:0);
   for(let i=0;i<=ref.length-len;i++)if(ok[i+len]-ok[i]>=.9*len)hits++;
-  return ref.length>=len?hits/(ref.length-len+1):0
+  return {hits,share:ref.length>=len?hits/(ref.length-len+1):0}
  }
  // Reference-guided matching: lay the coil curve on the recording's spectrogram at every
  // candidate start and add up the harmonic energy along it. No frequency track is needed.
@@ -438,7 +438,8 @@ window.ENFWorker=function(){
   const keep=all.filter(i=>rows[i].usable);
   const res={...charts,...meta,duration:audio.duration,rate:audio.fs,channels:audio.channels,bits:audio.bits,rows,peak,clips,ok:false};
   if(clips>=.01)return {...res,reason:"錄音破音率達 1%，請用失真較少的錄音。"};
-  const filledRef=fillGaps(ref.f),share=comparable(filledRef,a.length);
+  const filledRef=fillGaps(ref.f),{hits,share}=comparable(filledRef,a.length);
+  res.positions=hits;
   if(!keep.length)return combine({...res,reason:'六個諧波均未通過品質檢查。請改用靠近插電設備的錄音。'},guided(signal,filledRef,false),ref.origin,share);
   const x=extract(a,keep);res.splice=splice(a);
   if(audio.duration<17)return {...res,reason:'錄音不足 17 秒，16 秒視窗無法取得兩個時間點。僅顯示諧波體檢。'};
